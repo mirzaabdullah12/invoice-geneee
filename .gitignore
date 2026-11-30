@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Production builds and temp files
+dist/
+build/
+*.exe
+*.zip
+*.7z
+*.blockmap
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log

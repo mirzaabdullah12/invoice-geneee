@@ -1,0 +1,60 @@
+{
+  "name": "star-cellular-invoice",
+  "version": "1.0.0",
+  "description": "Star Cellular Wholesale - Invoice Generator",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --x64 --ia32",
+    "build64": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --x64",
+    "build32": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --ia32"
+  },
+  "build": {
+    "appId": "com.starcellular.invoice",
+    "productName": "Star Cellular Invoice",
+    "directories": {
+      "output": "D:/StarCellularInvoice-build/dist"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/**",
+      "!dist/**",
+      "!.vscode/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64", "ia32"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64", "ia32"]
+        }
+      ],
+      "icon": "newstar.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "installerIcon": "newstar.ico",
+      "uninstallerIcon": "newstar.ico",
+      "installerHeaderIcon": "newstar.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Star Cellular Invoice"
+    },
+    "portable": {
+      "artifactName": "Star Cellular Invoice Portable ${arch}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^22.3.27",
+    "electron-builder": "^26.15.3",
+    "electron-packager": "^17.1.2"
+  },
+  "allowScripts": {
+    "electron@22.3.27": true
+  }
+}

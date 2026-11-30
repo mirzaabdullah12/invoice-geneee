@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Star Cellular Wholesale - Invoice Generator</title>
+<link rel="stylesheet" href="style.css">
+
+<!-- Local Offline Vendor Libraries -->
+<script src="logo.js"></script>
+<script src="libs/html2pdf.bundle.min.js"></script>
+<script src="libs/xlsx.full.min.js"></script>
+<script src="libs/supabase.js"></script>
+
+<!-- CDN Fallbacks if opened outside packaged folder -->
+<script>
+  if (!window.html2pdf) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>');
+  if (!window.XLSX) document.write('<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"><\/script>');
+  if (!window.supabase) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
+</script>
+
+<style>
+*{ box-sizing:border-box; }
+
+body{
+    margin:0;
+    background:#f4f6fb;
+    font-family:Arial,Helvetica,sans-serif;
+    color:#20232d;
+}
+
+/* ======= LOGIN ======= */
+#loginScreen{
+    position:fixed;
+    inset:0;
+    display:flex;
+    z-index:9999;
+    overflow:hidden;
+    background:#fff;
+}
+
+#loginLeft{
+    flex:1;
+    position:relative;
+    background:#ffffff;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+#loginLeft canvas{
+    position:absolute;
+    inset:0;
+    z-index:0;
+}
+
+.left-brand{
+    position:absolute;
+    top:28px;
+    left:28px;
+    z-index:3;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.left-brand img{
+    width:72px;
+    height:72px;
+    border-radius:14px;
+    object-fit:contain;
+    animation:logofloat 3s ease-in-out infinite;
+}
+
+@keyframes logofloat{
+    0%,100%{ transform:translateY(0px); }
+    50%{     transform:translateY(-8px); }
+}
+
+.left-brand span{
+    color:#171923;
+    font-size:18px;
+    font-weight:900;
+    letter-spacing:.5px;
+}
+
+.float-cards{
+    position:relative;
+    z-index:2;
+    width:380px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+}
+
+.fc{
+    background:#ffffff;
+    border-radius:20px;
+    padding:22px 26px;
+    color:#171923;
+    box-shadow:0 12px 40px rgba(99,91,219,0.13), 0 2px 8px rgba(0,0,0,0.07);
+    border:1.5px solid #f0f0f8;
+    animation:floatCard 6s ease-in-out infinite;
+}
+
+.fc:nth-child(1){ transform:rotate(-4deg) translateX(-18px); animation-delay:0s; }
+.fc:nth-child(2){ transform:rotate(3deg) translateX(22px); animation-delay:1.8s; animation-name:floatCard2; }
+.fc:nth-child(3){ transform:rotate(-2deg) translateX(-10px); animation-delay:3.2s; animation-name:floatCard3; }
+
+@keyframes floatCard{
+    0%,100%{ transform:translateY(0) rotate(-4deg) translateX(-18px); }
+    50%{     transform:translateY(-16px) rotate(-2deg) translateX(-18px); }
+}
+@keyframes floatCard2{
+    0%,100%{ transform:translateY(0) rotate(3deg) translateX(22px); }
+    50%{     transform:translateY(-14px) rotate(5deg) translateX(22px); }
+}
+@keyframes floatCard3{
+    0%,100%{ transform:translateY(0) rotate(-2deg) translateX(-10px); }
+    50%{     transform:translateY(-18px) rotate(0deg) translateX(-10px); }
+}
+
+.fc-label{
+    font-size:11px;
+    color:#9ca3af;
+    margin-bottom:8px;
+    text-transform:uppercase;
+    letter-spacing:1.2px;
+    font-weight:700;
+}
+.fc-amount{
+    font-size:32px;
+    font-weight:900;
+    letter-spacing:-.5px;
+    color:#171923;
+}
+.fc-sub{ font-size:12px; color:#9ca3af; margin-top:6px; }
+.fc-green{ color:#10b981; }
+.fc-purple{ color:#6259df; }
+.fc-orange{ color:#f97316; }
+.fc-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:10px;
+}
+.fc-badge{
+    font-size:11px;
+    padding:4px 10px;
+    border-radius:20px;
+    font-weight:700;
+}
+.badge-green{ background:#d1fae5; color:#059669; }
+.badge-orange{ background:#ffedd5; color:#ea580c; }
+.badge-purple{ background:#ede9fe; color:#6259df; }
+
+#loginRight{
+    width:460px;
+    min-width:360px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#fff;
+    padding:40px;
+}
+.lcard{
+    background:white;
+    border-radius:22px;
+    padding:44px 40px 38px;
+    box-shadow:0 10px 50px rgba(20,30,60,.13);
+    width:100%;
+    max-width:420px;
+}
+.llogo{
+    text-align:center;
+    margin-bottom:30px;
+}
+.llogo img{
+    width:110px;
+    height:auto;
+    margin-bottom:12px;
+    display:block;
+    margin-left:auto;
+    margin-right:auto;
+}
+.llogo h2{
+    font-size:21px;
+    font-weight:900;
+    color:#171923;
+    margin:0;
+}
+.llogo p{
+    font-size:13px;
+    color:#718096;
+    margin:5px 0 0;
+}
+.lfield{ margin-bottom:16px; }
+.lfield label{
+    font-size:13px;
+    font-weight:700;
+    color:#555d6d;
+    margin-bottom:7px;
+    display:block;
+}
+.lfield input{
+    width:100%;
+    background:#f7f8fc;
+    border:1.5px solid #eef0f5;
+    border-radius:10px;
+    padding:13px 15px;
+    font-size:14px;
+    color:#20232d;
+    outline:none;
+    transition:border .2s,box-shadow .2s;
+}
+.lfield input:focus{
+    border-color:#635bdb;
+    background:#fff;
+    box-shadow:0 0 0 3px rgba(99,91,219,.08);
+}
+.lerr{
+    background:#fff0f0;
+    border:1px solid #ffc5c5;
+    color:#d52e2e;
+    border-radius:9px;
+    padding:11px 14px;
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:16px;
+    display:none;
+}
+.lbtn{
+    width:100%;
+    border:0;
+    border-radius:10px;
+    padding:14px;
+    font-size:15px;
+    font-weight:800;
+    cursor:pointer;
+    background:linear-gradient(135deg,#586ee8,#8b4fc9);
+    color:white;
+    box-shadow:0 7px 20px rgba(91,87,210,.28);
+    margin-top:4px;
+    transition:opacity .2s;
+}
+.lbtn:hover{ opacity:.88; }
+.l-footer{
+    text-align:center;
+    font-size:12px;
+    color:#a0aec0;
+    margin-top:24px;
+}
+
+@media(max-width:760px){
+    #loginLeft{ display:none; }
+    #loginRight{ width:100%; }
+}
+
+/* ======= MAIN APP ======= */
+#appScreen{ display:none; }
+
+.container{
+    max-width:1250px;
+    margin:30px auto;
+    padding:0 20px 40px;
+}
+.page-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+    gap:16px;
+    flex-wrap:wrap;
+}
+.page-header h1{ margin:0; font-size:28px; font-weight:900; color:#171923; }
+.page-header p{ margin:4px 0 0; color:#718096; font-size:14px; }
+.header-btns{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+.card{
+    background:white;
+    border-radius:18px;
+    padding:24px;
+    margin-bottom:20px;
+    box-shadow:0 10px 35px rgba(20,30,60,.06);
+    border:1px solid #edf2f7;
+}
+.section-title{
+    font-size:17px;
+    font-weight:800;
+    margin-bottom:18px;
+    color:#1a202c;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+.grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:16px;
+}
+.grid-3{ grid-template-columns:repeat(3,1fr); }
+.grid-4{ grid-template-columns:repeat(4,1fr); }
+.full{ grid-column:1/-1; }
+
+label{
+    display:block;
+    font-size:13px;
+    font-weight:700;
+    color:#4a5568;
+    margin-bottom:6px;
+}
+input, textarea, select{
+    width:100%;
+    border:1.5px solid #e2e8f0;
+    border-radius:10px;
+    padding:11px 13px;
+    outline:none;
+    font-size:13.5px;
+    background:#fff;
+    color:#2d3748;
+    transition:border-color .15s, box-shadow .15s;
+}
+textarea{ min-height:75px; resize:vertical; font-family:inherit; }
+input:focus, textarea:focus, select:focus{
+    border-color:#635bdb;
+    box-shadow:0 0 0 3px rgba(99,91,219,.08);
+}
+button{
+    border:0;
+    border-radius:10px;
+    padding:11px 18px;
+    font-weight:700;
+    font-size:13.5px;
+    cursor:pointer;
+    transition:transform .1s, opacity .15s;
+}
+button:active{ transform:scale(0.98); }
+
+.generate{
+    background:linear-gradient(135deg,#586ee8,#8b4fc9);
+    color:white;
+    padding:13px 22px;
+    font-size:14.5px;
+    font-weight:800;
+    box-shadow:0 6px 18px rgba(91,87,210,.25);
+}
+.generate:hover{ opacity:0.92; }
+
+.btn-secondary{
+    background:#fff;
+    border:1.5px solid #dce1ea;
+    color:#4a5568;
+}
+.btn-secondary:hover{ background:#f7fafc; }
+
+.add{ background:#6259df; color:white; }
+.delete{ background:#fee2e2; color:#ef4444; font-size:16px; line-height:1; padding:9px 12px; }
+
+.bulk-box{
+    background:#f8fafc;
+    border:1.5px dashed #cbd5e1;
+    padding:14px 18px;
+    border-radius:12px;
+    margin-bottom:18px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+    flex-wrap:wrap;
+}
+
+.items-head, .item-row{
+    display:grid;
+    grid-template-columns:1.4fr .8fr 1fr 1.2fr .8fr .7fr .7fr 1fr 1fr 1fr 40px;
+    gap:8px;
+    align-items:center;
+}
+.items-head{
+    color:#718096;
+    font-size:11px;
+    font-weight:800;
+    margin-bottom:8px;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    padding:0 4px;
+}
+.item-row{ margin-bottom:8px; }
+.item-total{
+    background:#f1f5f9;
+    border:1px solid #cbd5e1;
+    border-radius:9px;
+    padding:11px 8px;
+    font-weight:700;
+    font-size:13px;
+    text-align:right;
+    color:#1e293b;
+}
+
+.summary{
+    max-width:340px;
+    margin-left:auto;
+    margin-top:24px;
+    background:#f8fafc;
+    padding:16px;
+    border-radius:14px;
+    border:1px solid #e2e8f0;
+}
+.summary-row{
+    display:flex;
+    justify-content:space-between;
+    padding:6px 0;
+    color:#64748b;
+    font-size:13px;
+}
+.summary-row strong{ color:#1e293b; font-weight:700; }
+.grand-total-box{
+    margin-top:10px;
+    padding:12px 14px;
+    border-radius:10px;
+    background:linear-gradient(135deg,#586ee8,#8b4fc9);
+    color:white;
+    font-size:16px;
+    font-weight:800;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 6px 16px rgba(91,87,210,.25);
+}
+
+.status-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:12px;
+    font-weight:700;
+    padding:6px 12px;
+    border-radius:20px;
+}
+.status-connected{ background:#d1fae5; color:#065f46; }
+.status-offline{ background:#fef3c7; color:#92400e; }
+.status-dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+.dot-green{ background:#10b981; }
+.dot-orange{ background:#f59e0b; }
+
+/* MODALS */
+.modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(15,23,42,.55);
+    backdrop-filter:blur(2px);
+    z-index:8888;
+    align-items:center;
+    justify-content:center;
+}
+.modal-box{
+    background:white;
+    border-radius:20px;
+    padding:28px;
+    width:92%;
+    max-width:820px;
+    max-height:85vh;
+    overflow-y:auto;
+    box-shadow:0 25px 60px rgba(0,0,0,.25);
+    border:1px solid #e2e8f0;
+}
+.modal-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+    padding-bottom:14px;
+    border-bottom:1px solid #edf2f7;
+}
+.modal-header h2{ margin:0; font-size:20px; font-weight:900; color:#171923; }
+.modal-close{
+    background:#f1f5f9;
+    color:#64748b;
+    border:0;
+    border-radius:8px;
+    padding:8px 12px;
+    font-weight:800;
+    font-size:16px;
+}
+
+@media(max-width:960px){
+    .items-head{ display:none; }
+    .item-row{ grid-template-columns:1fr 1fr; gap:6px; padding:12px; background:#f8fafc; border-radius:10px; margin-bottom:10px; }
+    .grid, .grid-3, .grid-4{ grid-template-columns:1fr; }
+}
+
+/* ======= SAVE INVOICE BUTTON ======= */
+.btn-save-invoice{
+    background:linear-gradient(135deg,#10b981,#059669);
+    color:white;
+    padding:11px 20px;
+    font-size:13.5px;
+    font-weight:800;
+    box-shadow:0 4px 14px rgba(16,185,129,.30);
+    border:0;
+    border-radius:10px;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    transition:opacity .2s, transform .1s;
+}
+.btn-save-invoice:hover{ opacity:0.88; }
+.btn-save-invoice:active{ transform:scale(0.97); }
+.btn-save-invoice:disabled{ opacity:0.6; cursor:not-allowed; }
+
+/* ======= SAVE SETTINGS BUTTON ======= */
+.btn-save-settings{
+    background:linear-gradient(135deg,#6366f1,#4f46e5);
+    color:white;
+    padding:11px 18px;
+    font-size:13.5px;
+    font-weight:800;
+    box-shadow:0 4px 14px rgba(99,102,241,.30);
+    border:0;
+    border-radius:10px;
+    cursor:pointer;
+    transition:opacity .2s, transform .1s;
+}
+.btn-save-settings:hover{ opacity:0.88; }
+.btn-save-settings:active{ transform:scale(0.97); }
+.btn-save-settings:disabled{ opacity:0.6; cursor:not-allowed; }
+
+/* ======= SYNC TOAST ======= */
+#syncToast{
+    position:fixed;
+    bottom:28px;
+    right:28px;
+    z-index:99999;
+    padding:14px 22px;
+    border-radius:14px;
+    font-size:14px;
+    font-weight:700;
+    color:#fff;
+    box-shadow:0 8px 28px rgba(0,0,0,.20);
+    opacity:0;
+    transform:translateY(12px);
+    transition:opacity .3s, transform .3s;
+    pointer-events:none;
+}
+#syncToast.show{ opacity:1; transform:translateY(0); }
+#syncToast.toast-success{ background:linear-gradient(135deg,#10b981,#059669); }
+#syncToast.toast-error  { background:linear-gradient(135deg,#ef4444,#dc2626); }
+#syncToast.toast-info   { background:linear-gradient(135deg,#586ee8,#8b4fc9); }
+
+</style>
+</head>
+<body>
+
+<!-- ========== SYNC TOAST NOTIFICATION ========== -->
+<div id="syncToast"></div>
+
+<!-- ========== LOGIN SCREEN ========== -->
+<div id="loginScreen">
+
+  <!-- LEFT: animated side -->
+  <div id="loginLeft">
+    <div class="left-brand">
+      <img id="loginBrandImg" src="newstar.png" alt="logo">
+      <span>Star Cellular</span>
+    </div>
+
+    <div class="float-cards">
+      <div class="fc">
+        <div class="fc-label">Total Invoices Generated</div>
+        <div class="fc-amount fc-green" id="animCount">$248,320</div>
+        <div class="fc-row">
+          <span class="fc-sub">This month</span>
+          <span class="fc-badge badge-green">↑ 13.6%</span>
+        </div>
+      </div>
+
+      <div class="fc">
+        <div class="fc-label">Demo Active Invoice</div>
+        <div class="fc-amount fc-purple">INV-00233</div>
+        <div class="fc-row">
+          <span class="fc-sub">Star Cellular Wholesale</span>
+          <span class="fc-badge badge-purple">Active</span>
+        </div>
+      </div>
+
+      <div class="fc">
+        <div class="fc-label">Clients Served</div>
+        <div class="fc-amount fc-orange" id="animClients">318</div>
+        <div class="fc-row">
+          <span class="fc-sub">All time</span>
+          <span class="fc-badge badge-green">↑ 8.2%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: login form -->
+  <div id="loginRight">
+    <div class="lcard">
+      <div class="llogo">
+        <img id="loginFormImg" src="newstar.png" alt="Star Cellular">
+        <h2>Sign in to Invoice Generator</h2>
+        <p>Star Cellular Wholesale</p>
+      </div>
+
+      <div class="lerr" id="lerr">Invalid username or password</div>
+
+      <div class="lfield">
+        <label>Username</label>
+        <input type="text" id="luser" placeholder="admin or starcell" value="admin"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+
+      <div class="lfield">
+        <label>Password</label>
+        <input type="password" id="lpass" placeholder="star123 or wholesale" value="star123"
+          onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+
+      <button class="lbtn" onclick="doLogin()">Sign In</button>
+      <div class="l-footer">&copy; 2026 Star Cellular Wholesale</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ========== APP SCREEN ========== -->
+<div id="appScreen">
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div>
+      <h1>Invoice Generator</h1>
+      <p>Star Cellular Wholesale</p>
+    </div>
+    <div class="header-btns">
+      <button class="btn-save-invoice" onclick="saveInvoiceManual()" id="saveInvoiceBtn" title="Save this invoice to History and Cloud">💾 Save Invoice</button>
+      <button class="generate" onclick="generatePDF()">📄 Generate as PDF</button>
+      <button class="btn-secondary" onclick="showHistory()">📋 History</button>
+      <button class="btn-save-settings" onclick="saveSettingsToCloud()" id="saveSettingsBtn" title="Save current company info, wire info & defaults on this PC and cloud">⚙️ Save Settings</button>
+      <button class="btn-secondary" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- 1. COMPANY DETAILS -->
+  <div class="card">
+    <div class="section-title">
+      <span>Company Details</span>
+    </div>
+    <div class="grid grid-3">
+      <div>
+        <label>Company Name</label>
+        <input id="companyName" value="Star Cellular Wholesale">
+      </div>
+      <div>
+        <label>Email / Website</label>
+        <input id="companyEmail" value="www.starcellularwholesale.com">
+      </div>
+      <div>
+        <label>Address</label>
+        <input id="companyAddress" value="550 Dowlen Rd, Beaumont, Texas 77706">
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SHIPPING INFO (From Demo Image) -->
+  <div class="card">
+    <div class="section-title">
+      <span>Shipping Info (Header 3-Column Section)</span>
+    </div>
+    <div class="grid">
+      <div>
+        <label>Shipping Type (Type:)</label>
+        <input id="shippingType" value="3rd Party Logistics - 3PL / Shipping" placeholder="e.g. 3rd Party Logistics - 3PL / Shipping">
+      </div>
+      <div>
+        <label>Shipping From (from:)</label>
+        <input id="shippingFrom" value="United Logistics Dubai, Warehouse E17 Freezone" placeholder="e.g. United Logistics Dubai, Warehouse E17 Freezone">
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. BILL TO & SHIP TO (From Demo Image) -->
+  <div class="card">
+    <div class="section-title">Bill To & Ship To Details</div>
+    <div class="grid">
+      <!-- BILL TO -->
+      <div style="background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;">
+        <div style="font-weight:800;font-size:14px;color:#1e293b;margin-bottom:12px;text-transform:uppercase;">Bill To:</div>
+        <div class="lfield" style="margin-bottom:10px;">
+          <label>Company / Client Name</label>
+          <input id="clientCompany" value="2425230 Ontario Inc." placeholder="Company Name">
+        </div>
+        <div class="lfield" style="margin-bottom:10px;">
+          <label>Email</label>
+          <input id="clientEmail" value="Oemtechinc@gmail.com" placeholder="Email Address">
+        </div>
+        <div class="lfield" style="margin-bottom:10px;">
+          <label>Phone Number</label>
+          <input id="clientPhone" value="2895009873" placeholder="Phone Number">
+        </div>
+        <div class="lfield" style="margin-bottom:0;">
+          <label>EIN Number</label>
+          <input id="ein" value="" placeholder="EIN Number (optional)">
+        </div>
+      </div>
+
+      <!-- SHIP TO -->
+      <div style="background:#f8fafc;padding:16px;border-radius:12px;border:1px solid #e2e8f0;">
+        <div style="font-weight:800;font-size:14px;color:#1e293b;margin-bottom:12px;text-transform:uppercase;">Ship To:</div>
+        <div class="lfield" style="margin-bottom:10px;">
+          <label>Ship To Company</label>
+          <input id="shipToCompany" value="2425230 Ontario Inc." placeholder="Ship To Company Name">
+        </div>
+        <div class="lfield" style="margin-bottom:0;">
+          <label>Ship To Address</label>
+          <textarea id="shipTo" placeholder="Full delivery address" style="min-height:102px;">3487 Kennedy Road, Unit 4, Toronto, ON M1V4Y3</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. INVOICE META DETAILS -->
+  <div class="card">
+    <div class="section-title">Invoice Details</div>
+    <div class="grid grid-4">
+      <div>
+        <label>Invoice Number</label>
+        <input id="invoiceNumber" value="INV-00233" oninput="checkDuplicateInvoice(this.value)">
+        <small id="invNumError" style="color:#d52e2e;font-size:11.5px;font-weight:700;display:none;margin-top:4px;">
+          ⚠ Duplicate invoice number detected
+        </small>
+      </div>
+      <div>
+        <label>Invoice Date</label>
+        <input id="invoiceDate" type="date" value="2026-09-02">
+      </div>
+      <div>
+        <label>Due Date</label>
+        <input id="dueDate" type="date" value="">
+      </div>
+      <div>
+        <label>Tax Rate (%)</label>
+        <input id="taxRate" type="number" min="0" step="0.1" value="0" oninput="calculate()">
+      </div>
+    </div>
+    <div class="grid" style="margin-top:14px;">
+      <div>
+        <label>Shipping Cost ($)</label>
+        <input id="shipping" type="number" min="0" step="0.01" value="0" oninput="calculate()">
+      </div>
+      <div>
+        <label>Payment Terms / Status</label>
+        <input id="paymentStatus" value="Payment Due Upon Delivery" placeholder="e.g. Paid / Pending / Due Upon Delivery">
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. INVOICE ITEMS -->
+  <div class="card">
+    <div class="section-title">
+      <span>Invoice Items (Demo Formats)</span>
+      <button class="add" onclick="addItem()">+ Add Item</button>
+    </div>
+
+    <div class="bulk-box">
+      <div>
+        <label style="margin-bottom:4px;">Bulk Import Items (.xlsx, .xls, .csv)</label>
+        <input type="file" id="csvFile" accept=".csv,.xlsx,.xls" onchange="importFile(event)" style="font-size:12px;padding:6px;">
+      </div>
+      <div style="font-size:12px;color:#64748b;max-width:550px;">
+        Columns supported: Model, Colour, Storage, IMEI, Grade, Battery %, Quantity, Unit Price, Notes.
+      </div>
+    </div>
+
+    <div class="items-head">
+      <span>Model</span>
+      <span>Colour</span>
+      <span>Storage</span>
+      <span>IMEI</span>
+      <span>Grade</span>
+      <span>Battery</span>
+      <span>Qty</span>
+      <span>Unit Price</span>
+      <span>Total</span>
+      <span>Notes</span>
+      <span></span>
+    </div>
+
+    <div id="items"></div>
+
+    <div class="summary">
+      <div class="summary-row"><span>Subtotal</span><strong id="subtotal">$39,750.00</strong></div>
+      <div class="summary-row"><span>Tax (<span id="taxRateLabel">0</span>%)</span><strong id="tax">$0.00</strong></div>
+      <div class="summary-row"><span>Shipping</span><strong id="shippingTotal">$0.00</strong></div>
+      <div class="grand-total-box">
+        <span>Total</span>
+        <span id="grandTotal">$39,750.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. NOTES & ADDITIONAL NOTES -->
+  <div class="card">
+    <div class="section-title">Notes (Demo Layout)</div>
+    <div class="grid">
+      <div>
+        <label>Primary Notes (Terms / Warranty)</label>
+        <textarea id="notes">Payment Due Upon Delivery / Guaranteed against iCloud-MDM</textarea>
+      </div>
+      <div>
+        <label>Additional Notes</label>
+        <textarea id="additionalNotes">As-is 50 pcs carton</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. WIRE INFO -->
+  <div class="card">
+    <div class="section-title">Wire Info</div>
+    <div class="grid grid-3">
+      <div><label>Beneficiary Name</label><input id="beneficiary" value="Select Cellphone LLC"></div>
+      <div><label>Account #</label><input id="accountNumber" value="835298768"></div>
+      <div><label>Wire Routing</label><input id="wireRouting" value="111000614"></div>
+      <div><label>Swift Code</label><input id="swiftCode" value="CHASUS33"></div>
+      <div><label>Company Address</label><input id="wireAddress" value="550 Dowlen Rd, Beaumont, Texas 77706"></div>
+      <div><label>Bank Name</label><input id="bankName" value="Chase Bank"></div>
+      <div><label>Bank Address</label><input id="bankAddress" value="350 Dowlen Rd, Beaumont, Texas 77706"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM ACTIONS -->
+  <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:20px;margin-bottom:35px;align-items:center;">
+    <button class="btn-save-invoice" onclick="saveInvoiceManual()" id="saveInvoiceBottomBtn" style="padding:13px 26px;font-size:14px;">💾 Save Invoice</button>
+    <button class="generate" onclick="generatePDF()" style="padding:13px 26px;font-size:14px;">📄 Generate as PDF</button>
+  </div>
+
+</div>
+</div>
+
+<!-- ========== HISTORY MODAL ========== -->
+<div id="historyModal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <h2>Invoice History</h2>
+        <span id="historyStatusBadge" class="status-badge status-connected" style="margin-top:6px;">
+          <span class="status-dot dot-green"></span>
+          <span>Supabase Cloud Connected</span>
+        </span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn-secondary" onclick="exportHistoryCSV()" style="font-size:12px;padding:8px 12px;">📥 Export CSV</button>
+        <button class="modal-close" onclick="closeHistory()">✕</button>
+      </div>
+    </div>
+
+    <!-- Search filter -->
+    <div style="margin-bottom:16px;">
+      <input type="text" id="historySearch" placeholder="🔍 Search history by invoice #, client, company, or date..."
+        oninput="filterHistoryList(this.value)" style="padding:10px 14px;">
+    </div>
+
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   OFFLINE LOGO INITIALIZATION
+   ========================================================================== */
+function getStarLogoUri() {
+  if (window.STAR_LOGO && window.STAR_LOGO.length > 50) {
+    return window.STAR_LOGO;
+  }
+  return "newstar.png";
+}
+
+// Set login logos
+(function setupLogos() {
+  const uri = getStarLogoUri();
+  const b1 = document.getElementById("loginBrandImg");
+  const b2 = document.getElementById("loginFormImg");
+  if (b1) b1.src = uri;
+  if (b2) b2.src = uri;
+})();
+
+/* ==========================================================================
+   LOGIN BG ANIMATION
+   ========================================================================== */
+(function initMatrix() {
+  const canvas = document.createElement("canvas");
+  canvas.style.position = "absolute";
+  canvas.style.inset = "0";
+  canvas.style.zIndex = "0";
+  const el = document.getElementById("loginLeft");
+  if (!el) return;
+  el.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+
+  const ALL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+=?!".split("");
+  const COLORS = ["#6259df","#8b4fc9","#10b981","#f97316","#3b82f6","#ec4899","#f59e0b"];
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  let W, H, cols=[];
+  const COL = 20;
+
+  function resize(){
+    W = canvas.width  = el.offsetWidth;
+    H = canvas.height = el.offsetHeight;
+    const n = Math.floor(W/COL);
+    cols = Array.from({length:n},(_,i)=>({
+      x: i*COL + COL/2,
+      y: rand(-H,0),
+      speed: rand(1,3),
+      len: Math.floor(rand(6,20)),
+      chars: Array.from({length:25},()=>pick(ALL)),
+      timer:0, interval:Math.floor(rand(3,8)),
+      alpha: rand(0.06,0.22),
+      color: pick(COLORS)
+    }));
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  const floaters = Array.from({length:40},()=>({
+    x:rand(0,W||400), y:rand(0,H||600),
+    char:pick(ALL), color:pick(COLORS),
+    size:rand(10,20), speed:rand(0.3,1.2),
+    drift:rand(-0.3,0.3), angle:rand(0,Math.PI*2),
+    spin:rand(-0.02,0.02), alpha:rand(0.08,0.35), life:Math.floor(rand(100,220))
+  }));
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    cols.forEach(col=>{
+      col.timer++;
+      if(col.timer>=col.interval){ col.chars.unshift(pick(ALL)); col.chars.pop(); col.timer=0; }
+      col.y+=col.speed;
+      if(col.y-col.len*COL>H) col.y=-col.len*COL;
+      col.chars.slice(0,col.len).forEach((ch,i)=>{
+        const fade=1-i/col.len;
+        ctx.globalAlpha=col.alpha*fade;
+        ctx.font=`bold ${COL-2}px 'Courier New',monospace`;
+        ctx.fillStyle=i===0?"rgba(99,91,219,0.9)":col.color;
+        ctx.fillText(ch,col.x,col.y-i*COL);
+      });
+    });
+
+    floaters.forEach((p,i)=>{
+      p.y-=p.speed; p.x+=p.drift; p.angle+=p.spin; p.life--;
+      if(p.life<=0||p.y<-50||p.x<-50||p.x>W+50){
+        floaters[i]={
+          x:rand(0,W||400), y:rand((H||600),(H||600)*1.3),
+          char:pick(ALL), color:pick(COLORS),
+          size:rand(10,20), speed:rand(0.3,1.2),
+          drift:rand(-0.3,0.3), angle:rand(0,Math.PI*2),
+          spin:rand(-0.02,0.02), alpha:rand(0.08,0.35), life:Math.floor(rand(100,220))
+        };
+        return;
+      }
+      const fade=Math.min(p.life/40,1);
+      ctx.save();
+      ctx.globalAlpha=p.alpha*fade;
+      ctx.font=`bold ${p.size}px 'Courier New',monospace`;
+      ctx.fillStyle=p.color;
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.angle);
+      ctx.fillText(p.char,0,0);
+      ctx.restore();
+    });
+    ctx.globalAlpha=1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ==========================================================================
+   SUPABASE INTEGRATION
+   ========================================================================== */
+const DEFAULT_SUPABASE_URL = "https://vctkilzmobnvlunytcoj.supabase.co";
+const DEFAULT_SUPABASE_KEY = "sb_publishable_JEykIJHS0DBsjkV_kwtyjg_qSCPjJc-";
+
+let _supabase = null;
+const LOCAL_STORAGE_KEY = "star_cellular_invoices";
+
+function initSupabase() {
+  let url = localStorage.getItem("sb_url");
+  let key = localStorage.getItem("sb_key");
+
+  if (!url || !key) {
+    url = DEFAULT_SUPABASE_URL;
+    key = DEFAULT_SUPABASE_KEY;
+    localStorage.setItem("sb_url", url);
+    localStorage.setItem("sb_key", key);
+  }
+
+  if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
+    try {
+      _supabase = window.supabase.createClient(url, key);
+      return;
+    } catch (e) {
+      console.warn("Failed to initialize Supabase:", e);
+    }
+  }
+
+  _supabase = null;
+}
+// Initialize immediately on script evaluation
+initSupabase();
+
+/* ==========================================================================
+   LOCAL STORAGE HISTORY HELPERS
+   ========================================================================== */
+function getLocalInvoices() {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e) {
+    return [];
+  }
+}
+
+function saveLocalInvoice(inv) {
+  const list = getLocalInvoices();
+  const existingIdx = list.findIndex(x => x.invoice_number === inv.invoice_number);
+  if (existingIdx >= 0) {
+    list[existingIdx] = { ...list[existingIdx], ...inv, updated_at: new Date().toISOString() };
+  } else {
+    list.unshift({ ...inv, id: inv.id || ("loc_" + Date.now()), created_at: new Date().toISOString() });
+  }
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+}
+
+function deleteLocalInvoice(idOrNum) {
+  let list = getLocalInvoices();
+  list = list.filter(x => x.id !== idOrNum && x.invoice_number !== idOrNum);
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+}
+
+/* ==========================================================================
+   LOGIN / LOGOUT
+   ========================================================================== */
+const USERS = [
+  { u:"admin",    p:"star123"   },
+  { u:"starcell", p:"wholesale" }
+];
+
+function doLogin(){
+  const u = document.getElementById("luser").value.trim();
+  const p = document.getElementById("lpass").value;
+  const ok = USERS.find(x => x.u.toLowerCase() === u.toLowerCase() && x.p === p);
+  if(ok){
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("appScreen").style.display  = "block";
+    document.getElementById("lerr").style.display = "none";
+    initSupabase();
+    loadDemoFromImage();
+    loadSettingsFromCloud();   // ← sync latest settings from cloud on every login
+  } else {
+    document.getElementById("lerr").style.display = "block";
+    document.getElementById("lpass").value = "";
+  }
+}
+
+function doLogout(){
+  document.getElementById("appScreen").style.display  = "none";
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("luser").value = "admin";
+  document.getElementById("lpass").value = "";
+}
+
+/* ==========================================================================
+   ITEMS & CALCULATIONS
+   ========================================================================== */
+function addItem(data = {}){
+  const row = document.createElement("div");
+  row.className = "item-row";
+  row.innerHTML = `
+    <input class="model" placeholder="Model" value="${data.model||""}">
+    <input class="colour" placeholder="Colour" value="${data.colour||""}">
+    <input class="storage" placeholder="Storage" value="${data.storage||""}">
+    <input class="imei" placeholder="IMEI" value="${data.imei||""}">
+    <input class="grade" placeholder="Grade / Spec" value="${data.grade||""}">
+    <input class="battery" placeholder="%" value="${data.battery||""}">
+    <input class="quantity" type="number" min="1" value="${data.quantity !== undefined ? data.quantity : 1}">
+    <input class="unit-price" type="number" min="0" step="0.01" value="${data.unitPrice !== undefined ? data.unitPrice : (data.unit_price !== undefined ? data.unit_price : 0)}">
+    <div class="item-total">$0.00</div>
+    <input class="item-notes" placeholder="Notes" value="${data.notes||""}">
+    <button class="delete" title="Remove item" onclick="this.parentElement.remove();calculate()">✕</button>
+  `;
+  document.getElementById("items").appendChild(row);
+  row.querySelectorAll("input").forEach(i => i.addEventListener("input", calculate));
+  calculate();
+}
+
+function calculate(){
+  let subtotal = 0;
+  document.querySelectorAll(".item-row").forEach(row => {
+    const q = Number(row.querySelector(".quantity").value) || 0;
+    const p = Number(row.querySelector(".unit-price").value) || 0;
+    const t = q * p;
+    row.querySelector(".item-total").innerText = money(t);
+    subtotal += t;
+  });
+
+  const taxRate = Number(document.getElementById("taxRate").value) || 0;
+  const ship    = Number(document.getElementById("shipping").value) || 0;
+  const tax     = subtotal * taxRate / 100;
+  const grand   = subtotal + tax + ship;
+
+  document.getElementById("subtotal").innerText      = money(subtotal);
+  document.getElementById("taxRateLabel").innerText  = taxRate;
+  document.getElementById("tax").innerText           = money(tax);
+  document.getElementById("shippingTotal").innerText = money(ship);
+  document.getElementById("grandTotal").innerText    = money(grand);
+}
+
+function money(n){
+  if (typeof n === "string") {
+    n = parseFloat(n.replace(/[^0-9.-]+/g, "")) || 0;
+  }
+  return "$" + Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+/* ==========================================================================
+   LOAD EXACT DEMO FROM IMAGE
+   ========================================================================== */
+function loadDemoFromImage() {
+  document.getElementById("companyName").value    = "Star Cellular Wholesale";
+  document.getElementById("companyEmail").value   = "www.starcellularwholesale.com";
+  document.getElementById("companyAddress").value = "550 Dowlen Rd, Beaumont, Texas 77706";
+
+  document.getElementById("shippingType").value   = "3rd Party Logistics - 3PL / Shipping";
+  document.getElementById("shippingFrom").value   = "United Logistics Dubai, Warehouse E17 Freezone";
+
+  document.getElementById("clientCompany").value  = "2425230 Ontario Inc.";
+  document.getElementById("clientEmail").value    = "Oemtechinc@gmail.com";
+  document.getElementById("clientPhone").value    = "2895009873";
+  document.getElementById("ein").value            = "";
+
+  document.getElementById("shipToCompany").value  = "2425230 Ontario Inc.";
+  document.getElementById("shipTo").value         = "3487 Kennedy Road, Unit 4, Toronto, ON M1V4Y3";
+
+  document.getElementById("invoiceNumber").value  = "INV-00233";
+  document.getElementById("invoiceDate").value    = "2026-09-02";
+  document.getElementById("dueDate").value        = "";
+  document.getElementById("taxRate").value        = "0";
+  document.getElementById("shipping").value       = "0";
+
+  document.getElementById("notes").value          = "Payment Due Upon Delivery / Guaranteed against iCloud-MDM";
+  document.getElementById("additionalNotes").value= "As-is 50 pcs carton";
+
+  document.getElementById("beneficiary").value    = "Select Cellphone LLC";
+  document.getElementById("accountNumber").value  = "835298768";
+  document.getElementById("wireRouting").value    = "111000614";
+  document.getElementById("swiftCode").value      = "CHASUS33";
+  document.getElementById("wireAddress").value    = "550 Dowlen Rd, Beaumont, Texas 77706";
+  document.getElementById("bankName").value       = "Chase Bank";
+  document.getElementById("bankAddress").value    = "350 Dowlen Rd, Beaumont, Texas 77706";
+
+  // Items from image
+  document.getElementById("items").innerHTML = "";
+  addItem({
+    model: "Apple iPhone 14",
+    colour: "White",
+    storage: "128GB",
+    imei: "",
+    grade: "S (physical sim, Japan spec)",
+    battery: "",
+    quantity: 150,
+    unitPrice: 265.00,
+    notes: ""
+  });
+
+  calculate();
+}
+
+/* ==========================================================================
+   EXCEL / CSV IMPORT
+   ========================================================================== */
+function importFile(event){
+  const file = event.target.files[0];
+  if(!file) return;
+
+  const ext = file.name.split(".").pop().toLowerCase();
+  const reader = new FileReader();
+
+  if(ext === "csv"){
+    reader.onload = function(e){
+      const wb = XLSX.read(e.target.result, {type:"string"});
+      processSheet(wb);
+    };
+    reader.readAsText(file);
+  } else {
+    reader.onload = function(e){
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:"array"});
+      processSheet(wb);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+function processSheet(wb){
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {defval:"", raw:false});
+  if(!rows.length) return;
+
+  function norm(k){ return String(k).toLowerCase().replace(/[^a-z0-9]/g,""); }
+
+  const colMap = {
+    model:"model", modelname:"model", phonename:"model", phone:"model",
+    devicename:"model", device:"model", item:"model", itemname:"model", description:"model", desc:"model",
+    colour:"colour", color:"colour", clr:"colour", devicecolor:"colour",
+    storage:"storage", storagegb:"storage", capacity:"storage", gb:"storage", memory:"storage", rom:"storage",
+    imei:"imei", imeinumber:"imei", imei1:"imei", imeno:"imei", serialno:"imei", serial:"imei", serialnumber:"imei",
+    grade:"grade", condition:"grade", quality:"grade", cond:"grade", spec:"grade",
+    battery:"battery", batterypct:"battery", batterypercentage:"battery", batteryhealth:"battery",
+    qty:"quantity", quantity:"quantity", units:"quantity", pcs:"quantity", pieces:"quantity", count:"quantity",
+    unitprice:"unitPrice", price:"unitPrice", uprice:"unitPrice", unitcost:"unitPrice", cost:"unitPrice", rate:"unitPrice",
+    notes:"notes", note:"notes", remark:"notes", remarks:"notes"
+  };
+
+  document.getElementById("items").innerHTML = "";
+
+  rows.forEach(row => {
+    const item = {};
+    Object.keys(row).forEach(k => {
+      const mapped = colMap[norm(k)];
+      if(mapped) {
+        let val = row[k];
+        if(mapped === "imei" && typeof val === "number") {
+          val = Math.round(val).toString();
+        } else {
+          val = String(val === null || val === undefined ? "" : val).trim();
+        }
+        item[mapped] = val;
+      }
+    });
+    if(item.model || item.unitPrice || item.quantity) addItem(item);
+  });
+
+  calculate();
+}
+
+/* ==========================================================================
+   CHECK DUPLICATE INVOICE
+   ========================================================================== */
+let _dupCheckTimer = null;
+async function checkDuplicateInvoice(val){
+  const inp = document.getElementById("invoiceNumber");
+  const err = document.getElementById("invNumError");
+  clearTimeout(_dupCheckTimer);
+  if(!val.trim()){ inp.style.borderColor=""; err.style.display="none"; return; }
+
+  _dupCheckTimer = setTimeout(async()=>{
+    const num = val.trim();
+    // 1. Check local storage
+    const locals = getLocalInvoices();
+    let isDup = locals.some(x => x.invoice_number === num);
+
+    // 2. Check Supabase if connected
+    if (!isDup && _supabase) {
+      try {
+        const { data } = await _supabase.from("invoices").select("id").eq("invoice_number", num).limit(1);
+        if(data && data.length > 0) isDup = true;
+      } catch(e) {}
+    }
+
+    if(isDup){
+      inp.style.borderColor = "#d52e2e";
+      inp.style.boxShadow   = "0 0 0 3px rgba(213,46,46,.12)";
+      err.style.display     = "block";
+    } else {
+      inp.style.borderColor = "#10b981";
+      inp.style.boxShadow   = "0 0 0 3px rgba(16,185,129,.1)";
+      err.style.display     = "none";
+    }
+  }, 400);
+}
+
+/* ==========================================================================
+   PDF GENERATION (EXACT MATCH TO DEMO IMAGE, NEVER BLANK)
+   ========================================================================== */
+async function generatePDF(){
+  calculate();
+
+  const invNum = document.getElementById("invoiceNumber").value.trim() || "INV-000";
+  const invDate = document.getElementById("invoiceDate").value || "";
+  const dueDate = document.getElementById("dueDate").value || "";
+
+  const compName = document.getElementById("companyName").value;
+  const compEmail = document.getElementById("companyEmail").value;
+  const compAddress = document.getElementById("companyAddress").value;
+
+  const shippingType = document.getElementById("shippingType").value;
+  const shippingFrom = document.getElementById("shippingFrom").value;
+
+  const clientCompany = document.getElementById("clientCompany").value;
+  const clientEmail = document.getElementById("clientEmail").value;
+  const clientPhone = document.getElementById("clientPhone").value;
+  const ein = document.getElementById("ein").value;
+
+  const shipToCompany = document.getElementById("shipToCompany").value;
+  const shipTo = document.getElementById("shipTo").value.replace(/\n/g, "<br>");
+
+  const taxRate = document.getElementById("taxRate").value || "0";
+  const subtotal = document.getElementById("subtotal").innerText;
+  const tax = document.getElementById("tax").innerText;
+  const shippingTotal = document.getElementById("shippingTotal").innerText;
+  const grandTotal = document.getElementById("grandTotal").innerText;
+
+  const notes = document.getElementById("notes").value;
+  const additionalNotes = document.getElementById("additionalNotes").value;
+
+  const beneficiary = document.getElementById("beneficiary").value;
+  const accountNumber = document.getElementById("accountNumber").value;
+  const wireRouting = document.getElementById("wireRouting").value;
+  const swiftCode = document.getElementById("swiftCode").value;
+  const wireAddress = document.getElementById("wireAddress").value;
+  const bankName = document.getElementById("bankName").value;
+  const bankAddress = document.getElementById("bankAddress").value;
+
+  // Build table rows
+  let rowsHtml = "";
+  document.querySelectorAll(".item-row").forEach((row, idx) => {
+    const model = row.querySelector(".model").value;
+    const colour = row.querySelector(".colour").value;
+    const storage = row.querySelector(".storage").value;
+    const imei = row.querySelector(".imei").value;
+    const grade = row.querySelector(".grade").value;
+    const battery = row.querySelector(".battery").value;
+    const qty = row.querySelector(".quantity").value;
+    const unitPrice = money(row.querySelector(".unit-price").value);
+    const total = row.querySelector(".item-total").innerText;
+    const itemNotes = row.querySelector(".item-notes").value;
+
+    rowsHtml += `
+      <tr style="border-bottom:1px solid #e2e8f0;background:${idx%2===1?'#fafbfe':'#ffffff'};">
+        <td style="padding:6px 5px;font-weight:600;color:#1e293b;">${model}</td>
+        <td style="padding:6px 5px;color:#334155;">${colour}</td>
+        <td style="padding:6px 5px;color:#334155;">${storage}</td>
+        <td style="padding:6px 5px;color:#334155;">${imei}</td>
+        <td style="padding:6px 5px;color:#334155;">${grade}</td>
+        <td style="padding:6px 5px;text-align:center;color:#334155;">${battery}</td>
+        <td style="padding:6px 5px;text-align:center;font-weight:600;color:#1e293b;">${qty}</td>
+        <td style="padding:6px 5px;text-align:right;color:#334155;">${unitPrice}</td>
+        <td style="padding:6px 5px;text-align:right;font-weight:700;color:#1e293b;">${total}</td>
+        <td style="padding:6px 5px;color:#64748b;">${itemNotes}</td>
+      </tr>
+    `;
+  });
+
+  const logoSrc = getStarLogoUri();
+
+  // Template exactly matching the demo screenshot using rock-solid flex/table layout
+  const pdfTemplate = `
+    <div style="width:100%;max-width:760px;margin:0 auto;padding:24px 28px;font-family:Arial,Helvetica,sans-serif;color:#1e293b;background:#ffffff;box-sizing:border-box;">
+      
+      <!-- TOP HEADER -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+        <div>
+          <img src="${logoSrc}" alt="Star Cellular" style="width:145px;height:auto;display:block;margin-bottom:10px;">
+          <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:3px;">${compName}</div>
+          <div style="font-size:11px;color:#475569;line-height:1.5;">
+            ${compEmail}<br>
+            ${compAddress}
+          </div>
+        </div>
+
+        <div style="width:235px;">
+          <div style="background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;padding:9px 14px;font-size:24px;font-weight:900;letter-spacing:1px;text-align:center;">
+            INVOICE
+          </div>
+          <div style="font-size:11px;line-height:2.0;margin-top:4px;">
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:2px 0;">
+              <b style="color:#334155;">Invoice #:</b><span style="color:#0f172a;">${invNum}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:2px 0;">
+              <b style="color:#334155;">Date:</b><span style="color:#0f172a;">${invDate}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:2px 0;">
+              <b style="color:#334155;">Due Date:</b><span style="color:#0f172a;">${dueDate}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HORIZONTAL DIVIDER -->
+      <div style="height:2px;background:#2d3748;margin:12px 0 16px;"></div>
+
+      <!-- 3-COLUMN SECTION: SHIPPING INFO | BILL TO | SHIP TO -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;font-size:10.5px;line-height:1.55;">
+        <div style="width:34%;">
+          <div style="font-size:10.5px;font-weight:800;color:#0f172a;margin-bottom:4px;letter-spacing:0.4px;">SHIPPING INFO:</div>
+          <div style="color:#334155;"><b>Type:</b> ${shippingType}</div>
+          <div style="color:#334155;margin-top:2px;"><b>from:</b> ${shippingFrom}</div>
+        </div>
+
+        <div style="width:31%;">
+          <div style="font-size:10.5px;font-weight:800;color:#0f172a;margin-bottom:4px;letter-spacing:0.4px;">BILL TO:</div>
+          <div style="color:#334155;">
+            ${clientCompany}<br>
+            ${clientEmail ? clientEmail + '<br>' : ''}
+            ${clientPhone ? clientPhone + '<br>' : ''}
+            EIN: ${ein}
+          </div>
+        </div>
+
+        <div style="width:31%;">
+          <div style="font-size:10.5px;font-weight:800;color:#0f172a;margin-bottom:4px;letter-spacing:0.4px;">SHIP TO:</div>
+          <div style="color:#334155;">
+            <b style="color:#0f172a;">${shipToCompany}</b><br>
+            ${shipTo}
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <table style="width:100%;border-collapse:collapse;font-size:9px;margin-bottom:12px;">
+        <thead>
+          <tr style="background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;font-size:8.5px;font-weight:800;letter-spacing:0.3px;">
+            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">MODEL</th>
+            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">COLOUR</th>
+            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">STORAGE</th>
+            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">IMEI</th>
+            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">GRADE</th>
+            <th style="padding:7px 6px;text-align:center;border-right:1px solid rgba(255,255,255,0.2);">BATTERY %</th>
+            <th style="padding:7px 6px;text-align:center;border-right:1px solid rgba(255,255,255,0.2);">QTY</th>
+            <th style="padding:7px 6px;text-align:right;border-right:1px solid rgba(255,255,255,0.2);">UNIT PRICE</th>
+            <th style="padding:7px 6px;text-align:right;border-right:1px solid rgba(255,255,255,0.2);">TOTAL PRICE</th>
+            <th style="padding:7px 6px;text-align:left;">NOTES</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+
+      <!-- TOTALS CARD -->
+      <div style="width:235px;margin-left:auto;margin-top:10px;margin-bottom:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;box-sizing:border-box;">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:3px 0;">
+          <span>Subtotal</span><strong style="color:#0f172a;">${subtotal}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:3px 0;">
+          <span>Tax (${taxRate}%)</span><strong style="color:#0f172a;">${tax}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:3px 0;">
+          <span>Shipping</span><strong style="color:#0f172a;">${shippingTotal}</strong>
+        </div>
+        <div style="margin-top:8px;background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;border-radius:8px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900;">
+          <span>Total</span><span>${grandTotal}</span>
+        </div>
+      </div>
+
+      <!-- BOTTOM CARD (LAVENDER BOX) -->
+      <div style="background:#eff3fe;border:1.5px solid #d4dcfa;border-radius:12px;padding:14px 18px;margin-top:10px;display:flex;justify-content:space-between;align-items:flex-start;box-sizing:border-box;">
+        <!-- Left: Notes -->
+        <div style="width:48%;">
+          <div style="color:#4c5fd5;font-size:10px;font-weight:800;letter-spacing:0.5px;border-bottom:1px solid #c8d3f8;padding-bottom:4px;margin-bottom:8px;">NOTES</div>
+          <div style="font-size:10px;color:#334155;line-height:1.5;">${notes}</div>
+          ${additionalNotes ? `
+            <div style="margin-top:10px;">
+              <b style="font-size:10px;color:#0f172a;display:block;margin-bottom:2px;">Additional Notes:</b>
+              <div style="font-size:9.5px;color:#334155;line-height:1.5;">${additionalNotes}</div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Right: Wire Info -->
+        <div style="width:48%;">
+          <div style="color:#4c5fd5;font-size:10px;font-weight:800;letter-spacing:0.5px;border-bottom:1px solid #c8d3f8;padding-bottom:4px;margin-bottom:8px;">WIRE INFO</div>
+          <div style="font-size:9px;line-height:1.7;color:#334155;">
+            <div><b style="color:#0f172a;">Beneficiary:</b> <span>${beneficiary}</span></div>
+            <div><b style="color:#0f172a;">Account #:</b> <span>${accountNumber}</span></div>
+            <div><b style="color:#0f172a;">Wire Routing:</b> <span>${wireRouting}</span></div>
+            <div><b style="color:#0f172a;">Swift Code:</b> <span>${swiftCode}</span></div>
+            <div><b style="color:#0f172a;">Company Address:</b> <span>${wireAddress}</span></div>
+            <div><b style="color:#0f172a;">Bank Name:</b> <span>${bankName}</span></div>
+            <div><b style="color:#0f172a;">Bank Address:</b> <span>${bankAddress}</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  `;
+
+  const wrapper = document.createElement("div");
+  wrapper.style.width = "760px";
+  wrapper.style.background = "#ffffff";
+  wrapper.innerHTML = pdfTemplate;
+  document.body.appendChild(wrapper);
+
+  // Wait for images to load
+  const imgs = wrapper.querySelectorAll("img");
+  await Promise.all(Array.from(imgs).map(img => {
+    if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+    return new Promise(res => {
+      img.onload = res;
+      img.onerror = res;
+      setTimeout(res, 500);
+    });
+  }));
+
+  try {
+    const opt = {
+      margin: [6, 0, 6, 0],
+      filename: `Invoice-${invNum}.pdf`,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: "legacy" }
+    };
+
+    await html2pdf().set(opt).from(wrapper).save();
+    await saveToHistory();
+    showToast(`✅ PDF generated & ${invNum} saved to History!`, "success", 3500);
+  } catch (err) {
+    console.error("PDF generation error:", err);
+  } finally {
+    wrapper.remove();
+  }
+}
+
+/* ==========================================================================
+   MANUAL SAVE INVOICE (BUTTON ACTION)
+   ========================================================================== */
+async function saveInvoiceManual() {
+  const btn = document.getElementById("saveInvoiceBtn");
+  const bottomBtn = document.getElementById("saveInvoiceBottomBtn");
+  const setBtns = (html, disabled) => {
+    if (btn) { btn.innerHTML = html; btn.disabled = disabled; }
+    if (bottomBtn) { bottomBtn.innerHTML = html; bottomBtn.disabled = disabled; }
+  };
+
+  setBtns("⏳ Saving...", true);
+
+  try {
+    calculate();
+    const inv = await saveToHistory();
+    const num = (inv && inv.invoice_number) || document.getElementById("invoiceNumber").value || "Invoice";
+    setBtns("✅ Saved!", true);
+    showToast(`✅ ${num} saved to History!`, "success", 3500);
+    setTimeout(() => {
+      setBtns("💾 Save Invoice", false);
+    }, 1800);
+  } catch (err) {
+    console.error("Save invoice error:", err);
+    setBtns("💾 Save Invoice", false);
+    showToast("⚠️ Invoice saved locally!", "info", 3500);
+  }
+}
+
+/* ==========================================================================
+   SAVE TO HISTORY (DUAL SYNC: LOCAL + SUPABASE)
+   ========================================================================== */
+async function saveToHistory(){
+  calculate();
+  const items = [];
+  document.querySelectorAll(".item-row").forEach(row => {
+    items.push({
+      model:     row.querySelector(".model").value,
+      colour:    row.querySelector(".colour").value,
+      storage:   row.querySelector(".storage").value,
+      imei:      row.querySelector(".imei").value,
+      grade:     row.querySelector(".grade").value,
+      battery:   row.querySelector(".battery").value,
+      quantity:  Number(row.querySelector(".quantity").value)||1,
+      unitPrice: Number(row.querySelector(".unit-price").value)||0,
+      notes:     row.querySelector(".item-notes").value
+    });
+  });
+
+  const clientCompanyVal = document.getElementById("clientCompany").value;
+  const grandTotalNum = parseFloat(document.getElementById("grandTotal").innerText.replace(/[^0-9.-]+/g, "")) || 0;
+
+  const invoice = {
+    invoice_number:   document.getElementById("invoiceNumber").value.trim() || ("INV-" + Math.floor(Math.random() * 89999 + 10000)),
+    invoice_date:     document.getElementById("invoiceDate").value,
+    due_date:         document.getElementById("dueDate").value,
+    shipping_type:    document.getElementById("shippingType").value,
+    shipping_from:    document.getElementById("shippingFrom").value,
+    client_name:      clientCompanyVal,
+    client_company:   clientCompanyVal,
+    client_email:     document.getElementById("clientEmail").value,
+    client_phone:     document.getElementById("clientPhone").value,
+    ein:              document.getElementById("ein").value,
+    ship_to_company:  document.getElementById("shipToCompany").value,
+    ship_to:          document.getElementById("shipTo").value,
+    shipping:         parseFloat(document.getElementById("shipping").value)||0,
+    tax_rate:         parseFloat(document.getElementById("taxRate").value)||0,
+    notes:            document.getElementById("notes").value,
+    additional_notes: document.getElementById("additionalNotes").value,
+    total:            grandTotalNum,
+    items:            items
+  };
+
+  // 1. ALWAYS save locally immediately (Guaranteed offline durability)
+  saveLocalInvoice(invoice);
+
+  // 2. Sync to Supabase if connected (with 4s timeout so it never hangs)
+  if (!_supabase) initSupabase();
+  if (_supabase) {
+    try {
+      const syncPromise = (async () => {
+        const { data: existing } = await _supabase.from("invoices").select("id").eq("invoice_number", invoice.invoice_number).limit(1);
+        if (existing && existing.length > 0) {
+          const { error } = await _supabase.from("invoices").update(invoice).eq("id", existing[0].id);
+          if (error) console.warn("Supabase update warning:", error.message);
+        } else {
+          const { error } = await _supabase.from("invoices").insert([invoice]);
+          if (error) console.warn("Supabase insert warning:", error.message);
+        }
+      })();
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 4000));
+      await Promise.race([syncPromise, timeoutPromise]);
+    } catch (e) {
+      console.warn("Supabase sync offline:", e);
+    }
+  }
+
+  return invoice;
+}
+
+/* ==========================================================================
+   DISPLAY HISTORY (SUPABASE & LOCAL MERGED)
+   ========================================================================== */
+let _cachedHistoryData = [];
+
+async function showHistory(){
+  const el = document.getElementById("historyList");
+  const badge = document.getElementById("historyStatusBadge");
+  document.getElementById("historyModal").style.display = "flex";
+
+  // 1. Immediately show local invoices for instant zero-lag display
+  let localList = getLocalInvoices().filter(x => x.invoice_number !== "__APP_SETTINGS__");
+  _cachedHistoryData = localList;
+  renderHistoryItems(localList);
+
+  badge.className = "status-badge status-offline";
+  badge.innerHTML = `<span class="status-dot dot-orange"></span><span>Local Storage (${localList.length} Invoices)</span>`;
+
+  // 2. Query Supabase cloud in background with 4-second timeout
+  if (!_supabase) initSupabase();
+  if (_supabase) {
+    try {
+      const fetchPromise = _supabase.from("invoices").select("*").order("created_at",{ascending:false});
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 4000));
+      const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
+      if (!error && Array.isArray(data)) {
+        let list = data.filter(x => x.invoice_number !== "__APP_SETTINGS__");
+        // Merge unsynced local invoices
+        localList.forEach(loc => {
+          if (!list.some(c => c.invoice_number === loc.invoice_number)) {
+            list.push(loc);
+            try { _supabase.from("invoices").insert([loc]); } catch(e){}
+          }
+        });
+        _cachedHistoryData = list;
+        badge.className = "status-badge status-connected";
+        badge.innerHTML = `<span class="status-dot dot-green"></span><span>Supabase Cloud Connected (${list.length} Invoices)</span>`;
+        renderHistoryItems(list);
+      }
+    } catch(e) {
+      console.warn("Could not fetch from Supabase, staying with local cache:", e);
+    }
+  }
+}
+
+function renderHistoryItems(data) {
+  const el = document.getElementById("historyList");
+  if (!data || data.length === 0) {
+    el.innerHTML = `<p style="color:#94a3b8;text-align:center;padding:35px 0;font-size:14px;">No invoices saved yet. Generate an invoice to see it here!</p>`;
+    return;
+  }
+
+  el.innerHTML = data.map((inv, i) => {
+    const itemCount = Array.isArray(inv.items) ? inv.items.length : 0;
+    const client = inv.client_company || inv.client_name || "Unknown Client";
+    const total = money(inv.total);
+    const num = inv.invoice_number || "INV-???";
+    const date = inv.invoice_date || "-";
+
+    return `
+      <div style="display:grid;grid-template-columns:1.2fr 1.6fr 1fr 1fr 1.2fr auto auto;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:${i%2===0?'#f8fafc':'#ffffff'};border:1px solid #f1f5f9;margin-bottom:6px;font-size:13px;">
+        <div>
+          <span style="color:#94a3b8;font-size:10.5px;display:block;">Invoice #</span>
+          <strong style="color:#1e293b;">${num}</strong>
+        </div>
+        <div>
+          <span style="color:#94a3b8;font-size:10.5px;display:block;">Client / Bill To</span>
+          <span style="font-weight:600;color:#334155;">${client}</span>
+        </div>
+        <div>
+          <span style="color:#94a3b8;font-size:10.5px;display:block;">Date</span>
+          <span style="color:#475569;">${date}</span>
+        </div>
+        <div>
+          <span style="color:#94a3b8;font-size:10.5px;display:block;">Items</span>
+          <span style="color:#475569;">${itemCount} line item(s)</span>
+        </div>
+        <div>
+          <span style="color:#94a3b8;font-size:10.5px;display:block;">Grand Total</span>
+          <strong style="color:#586ee8;font-size:14px;">${total}</strong>
+        </div>
+        <button onclick="loadInvoiceToForm('${inv.invoice_number}')" style="background:linear-gradient(135deg,#586ee8,#8b4fc9);color:white;border:0;border-radius:8px;padding:7px 14px;font-weight:700;font-size:12px;cursor:pointer;">Edit / Load</button>
+        <button onclick="deleteHistoryItem('${inv.id || inv.invoice_number}')" style="background:#fee2e2;color:#ef4444;border:0;border-radius:8px;padding:7px 11px;font-weight:700;font-size:12px;cursor:pointer;" title="Delete">✕</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function filterHistoryList(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) {
+    renderHistoryItems(_cachedHistoryData);
+    return;
+  }
+  const filtered = _cachedHistoryData.filter(inv => {
+    return (
+      (inv.invoice_number && inv.invoice_number.toLowerCase().includes(q)) ||
+      (inv.client_company && inv.client_company.toLowerCase().includes(q)) ||
+      (inv.client_email && inv.client_email.toLowerCase().includes(q)) ||
+      (inv.invoice_date && inv.invoice_date.toLowerCase().includes(q)) ||
+      (String(inv.total) && String(inv.total).toLowerCase().includes(q))
+    );
+  });
+  renderHistoryItems(filtered);
+}
+
+function closeHistory(){
+  document.getElementById("historyModal").style.display = "none";
+}
+
+async function deleteHistoryItem(idOrNum){
+  if (!confirm("Are you sure you want to delete this invoice?")) return;
+
+  // 1. Delete locally
+  deleteLocalInvoice(idOrNum);
+
+  // 2. Delete from Supabase if connected
+  if (!_supabase) initSupabase();
+  if (_supabase) {
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idOrNum);
+      if (isUuid) {
+        await _supabase.from("invoices").delete().eq("id", idOrNum);
+      } else {
+        await _supabase.from("invoices").delete().eq("invoice_number", idOrNum);
+      }
+    } catch(e) {
+      console.warn("Supabase delete warning:", e);
+    }
+  }
+
+  showHistory();
+}
+
+function loadInvoiceToForm(invoiceNum) {
+  const inv = _cachedHistoryData.find(x => x.invoice_number === invoiceNum);
+  if (!inv) return;
+
+  document.getElementById("invoiceNumber").value   = inv.invoice_number || "";
+  document.getElementById("invoiceDate").value     = inv.invoice_date   || "";
+  document.getElementById("dueDate").value         = inv.due_date       || "";
+  document.getElementById("shippingType").value    = inv.shipping_type  || "3rd Party Logistics - 3PL / Shipping";
+  document.getElementById("shippingFrom").value    = inv.shipping_from  || "United Logistics Dubai, Warehouse E17 Freezone";
+  document.getElementById("clientCompany").value   = inv.client_company || inv.client_name || "";
+  document.getElementById("clientEmail").value     = inv.client_email   || "";
+  document.getElementById("clientPhone").value     = inv.client_phone   || "";
+  document.getElementById("ein").value             = inv.ein            || "";
+  document.getElementById("shipToCompany").value   = inv.ship_to_company|| "";
+  document.getElementById("shipTo").value          = inv.ship_to        || "";
+  document.getElementById("shipping").value        = inv.shipping       || "0";
+  document.getElementById("taxRate").value         = inv.tax_rate        || "0";
+  document.getElementById("notes").value           = inv.notes          || "";
+  document.getElementById("additionalNotes").value = inv.additional_notes || "";
+
+  document.getElementById("items").innerHTML = "";
+  if (Array.isArray(inv.items)) {
+    inv.items.forEach(it => addItem(it));
+  }
+  calculate();
+  closeHistory();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function exportHistoryCSV() {
+  if (!_cachedHistoryData || !_cachedHistoryData.length) {
+    alert("No invoice history available to export.");
+    return;
+  }
+  const rows = _cachedHistoryData.map(x => ({
+    "Invoice #": x.invoice_number,
+    "Date": x.invoice_date,
+    "Due Date": x.due_date,
+    "Client / Company": x.client_company || x.client_name,
+    "Email": x.client_email,
+    "Phone": x.client_phone,
+    "Total": money(x.total),
+    "Items Count": Array.isArray(x.items) ? x.items.length : 0
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Invoices");
+  XLSX.writeFile(wb, `Star-Cellular-Invoice-History-${new Date().toISOString().split("T")[0]}.xlsx`);
+}
+
+// Close modals on overlay backdrop click
+document.querySelectorAll(".modal-overlay").forEach(overlay => {
+  overlay.addEventListener("click", function(e) {
+    if (e.target === this) this.style.display = "none";
+  });
+});
+
+/* ==========================================================================
+   TOAST NOTIFICATION HELPER
+   ========================================================================== */
+let _toastTimer = null;
+function showToast(msg, type = "success", duration = 3500) {
+  const t = document.getElementById("syncToast");
+  if (!t) return;
+  clearTimeout(_toastTimer);
+  t.textContent = msg;
+  t.className = "show toast-" + type;
+  _toastTimer = setTimeout(() => { t.className = ""; }, duration);
+}
+
+/* ==========================================================================
+   SETTINGS SYNC  —  Save to Supabase & Load on Login
+   Fields saved: company info, wire info, shipping defaults, notes defaults,
+                 payment terms, tax rate default
+   ========================================================================== */
+const SETTINGS_ROW_ID = "star_cellular_global_v1";   // single shared row in DB
+
+function gatherSettings() {
+  return {
+    id:              SETTINGS_ROW_ID,
+    company_name:    document.getElementById("companyName").value,
+    company_email:   document.getElementById("companyEmail").value,
+    company_address: document.getElementById("companyAddress").value,
+
+    shipping_type:   document.getElementById("shippingType").value,
+    shipping_from:   document.getElementById("shippingFrom").value,
+
+    payment_status:  document.getElementById("paymentStatus").value,
+    notes:           document.getElementById("notes").value,
+    additional_notes:document.getElementById("additionalNotes").value,
+    tax_rate:        document.getElementById("taxRate").value,
+
+    beneficiary:     document.getElementById("beneficiary").value,
+    account_number:  document.getElementById("accountNumber").value,
+    wire_routing:    document.getElementById("wireRouting").value,
+    swift_code:      document.getElementById("swiftCode").value,
+    wire_address:    document.getElementById("wireAddress").value,
+    bank_name:       document.getElementById("bankName").value,
+    bank_address:    document.getElementById("bankAddress").value,
+
+    updated_at:      new Date().toISOString()
+  };
+}
+
+function applySettings(s) {
+  if (!s) return;
+  const set = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined && val !== null) el.value = val; };
+  set("companyName",    s.company_name);
+  set("companyEmail",   s.company_email);
+  set("companyAddress", s.company_address);
+  set("shippingType",   s.shipping_type);
+  set("shippingFrom",   s.shipping_from);
+  set("paymentStatus",  s.payment_status);
+  set("notes",          s.notes);
+  set("additionalNotes",s.additional_notes);
+  set("taxRate",        s.tax_rate);
+  set("beneficiary",    s.beneficiary);
+  set("accountNumber",  s.account_number);
+  set("wireRouting",    s.wire_routing);
+  set("swiftCode",      s.swift_code);
+  set("wireAddress",    s.wire_address);
+  set("bankName",       s.bank_name);
+  set("bankAddress",    s.bank_address);
+  calculate();
+}
+
+async function saveSettingsToCloud() {
+  const btn = document.getElementById("saveSettingsBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Saving..."; }
+
+  const settings = gatherSettings();
+
+  // 1. Always save to localStorage first (instant, guaranteed persistence)
+  try {
+    localStorage.setItem("star_cellular_settings", JSON.stringify(settings));
+  } catch(e){
+    console.warn("Local storage settings save failed:", e);
+  }
+
+  let cloudSynced = false;
+  if (!_supabase) initSupabase();
+  if (_supabase) {
+    try {
+      const syncPromise = (async () => {
+        // Try app_settings table first
+        const { error: err1 } = await _supabase.from("app_settings").upsert([settings], { onConflict: "id" });
+        if (!err1) return true;
+
+        // Fallback: save into invoices table under special record
+        const fallbackRecord = {
+          invoice_number: "__APP_SETTINGS__",
+          invoice_date: new Date().toISOString().split("T")[0],
+          client_name: settings.company_name,
+          client_company: settings.company_name,
+          client_email: settings.company_email,
+          ship_to: settings.company_address,
+          shipping_type: settings.shipping_type,
+          shipping_from: settings.shipping_from,
+          notes: settings.notes,
+          additional_notes: settings.additional_notes,
+          items: [settings],
+          total: 0
+        };
+        const { data: ex } = await _supabase.from("invoices").select("id").eq("invoice_number", "__APP_SETTINGS__").limit(1);
+        if (ex && ex.length > 0) {
+          await _supabase.from("invoices").update(fallbackRecord).eq("id", ex[0].id);
+        } else {
+          await _supabase.from("invoices").insert([fallbackRecord]);
+        }
+        return true;
+      })();
+
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 4000));
+      cloudSynced = await Promise.race([syncPromise, timeoutPromise]);
+    } catch(e) {
+      console.warn("Cloud settings sync offline:", e);
+    }
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "✅ Saved!";
+    setTimeout(() => {
+      btn.textContent = "⚙️ Save Settings";
+    }, 2000);
+  }
+
+  if (cloudSynced) {
+    showToast("✅ Settings saved! Synced to Cloud & Local.", "success", 3500);
+  } else {
+    showToast("✅ Settings saved locally! (Will sync to cloud when online)", "success", 4000);
+  }
+}
+
+async function loadSettingsFromCloud() {
+  // 1. Instant load from local cache
+  try {
+    const local = localStorage.getItem("star_cellular_settings");
+    if (local) { applySettings(JSON.parse(local)); }
+  } catch(e){}
+
+  if (!_supabase) initSupabase();
+  if (!_supabase) return;
+
+  try {
+    const fetchPromise = (async () => {
+      // 1. Try app_settings table
+      const { data, error } = await _supabase.from("app_settings").select("*").eq("id", SETTINGS_ROW_ID).limit(1);
+      if (!error && data && data.length > 0) {
+        applySettings(data[0]);
+        localStorage.setItem("star_cellular_settings", JSON.stringify(data[0]));
+        return true;
+      }
+      // 2. Try fallback in invoices table
+      const { data: invData, error: invErr } = await _supabase.from("invoices").select("items").eq("invoice_number", "__APP_SETTINGS__").limit(1);
+      if (!invErr && invData && invData.length > 0 && invData[0].items && invData[0].items[0]) {
+        applySettings(invData[0].items[0]);
+        localStorage.setItem("star_cellular_settings", JSON.stringify(invData[0].items[0]));
+        return true;
+      }
+      return false;
+    })();
+
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 4000));
+    await Promise.race([fetchPromise, timeoutPromise]);
+  } catch(e) {
+    console.warn("Could not load settings from cloud:", e);
+  }
+}
+
+</script>
+</body>
+</html>
