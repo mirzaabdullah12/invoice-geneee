@@ -1,6 +1,9 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
 
+const REMOTE_URL = 'https://invoice-geneee-neon.vercel.app/';
+const LOCAL_FALLBACK = path.join(__dirname, 'index.html');
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1300,
@@ -17,7 +20,30 @@ function createWindow() {
     autoHideMenuBar: true
   });
 
-  win.loadFile(path.join(__dirname, 'index.html'));
+  // Always clear cache so live Vercel updates are received immediately
+  try { win.webContents.session.clearCache(); } catch (e) {}
+
+  let loadedOnline = false;
+
+  // Try loading live cloud-deployed version from Vercel
+  win.loadURL(REMOTE_URL).catch(() => {
+    win.loadFile(LOCAL_FALLBACK);
+  });
+
+  // If network is offline or Vercel is unreachable, fall back to bundled local files
+  win.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
+    if (validatedURL && validatedURL.startsWith(REMOTE_URL) && !loadedOnline) {
+      console.log('Network offline, switching to bundled local files.');
+      win.loadFile(LOCAL_FALLBACK);
+    }
+  });
+
+  win.webContents.on('did-finish-load', () => {
+    const currentURL = win.webContents.getURL();
+    if (currentURL.startsWith(REMOTE_URL)) {
+      loadedOnline = true;
+    }
+  });
 }
 
 app.whenReady().then(() => {
