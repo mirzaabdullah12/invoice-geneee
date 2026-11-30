@@ -5,7 +5,10 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --x64 --ia32",
+    "build": "echo Static web build ready",
+    "dist": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --x64 --ia32",
+    "dist64": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --x64",
+    "dist32": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --ia32",
     "build64": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --x64",
     "build32": "set \"ELECTRON_CACHE=D:\\StarCellularInvoice-build\\cache\\electron\"&& set \"ELECTRON_BUILDER_CACHE=D:\\StarCellularInvoice-build\\cache\\electron-builder\"&& electron-builder --win --ia32"
   },
