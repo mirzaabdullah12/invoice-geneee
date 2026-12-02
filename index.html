@@ -729,14 +729,14 @@ button:active{ transform:scale(0.98); }
     <div class="grid grid-4">
       <div>
         <label>Invoice Number</label>
-        <input id="invoiceNumber" value="INV-00233" oninput="checkDuplicateInvoice(this.value)">
+        <input id="invoiceNumber" value="" placeholder="e.g. INV-00233" oninput="checkDuplicateInvoice(this.value)">
         <small id="invNumError" style="color:#d52e2e;font-size:11.5px;font-weight:700;display:none;margin-top:4px;">
           ⚠ Duplicate invoice number detected
         </small>
       </div>
       <div>
         <label>Invoice Date</label>
-        <input id="invoiceDate" type="date" value="2026-09-02">
+        <input id="invoiceDate" type="date" value="">
       </div>
       <div>
         <label>Due Date</label>
@@ -744,17 +744,17 @@ button:active{ transform:scale(0.98); }
       </div>
       <div>
         <label>Tax Rate (%)</label>
-        <input id="taxRate" type="number" min="0" step="0.1" value="0" oninput="calculate()">
+        <input id="taxRate" type="number" min="0" step="0.1" value="" placeholder="0" oninput="calculate()">
       </div>
     </div>
     <div class="grid" style="margin-top:14px;">
       <div>
         <label>Shipping Cost ($)</label>
-        <input id="shipping" type="number" min="0" step="0.01" value="0" oninput="calculate()">
+        <input id="shipping" type="number" min="0" step="0.01" value="" placeholder="0" oninput="calculate()">
       </div>
       <div>
         <label>Payment Terms / Status</label>
-        <input id="paymentStatus" value="Payment Due Upon Delivery" placeholder="e.g. Paid / Pending / Due Upon Delivery">
+        <input id="paymentStatus" value="" placeholder="e.g. Paid / Pending / Due Upon Delivery">
       </div>
     </div>
   </div>
@@ -793,12 +793,12 @@ button:active{ transform:scale(0.98); }
     <div id="items"></div>
 
     <div class="summary">
-      <div class="summary-row"><span>Subtotal</span><strong id="subtotal">$39,750.00</strong></div>
+      <div class="summary-row"><span>Subtotal</span><strong id="subtotal">$0.00</strong></div>
       <div class="summary-row"><span>Tax (<span id="taxRateLabel">0</span>%)</span><strong id="tax">$0.00</strong></div>
       <div class="summary-row"><span>Shipping</span><strong id="shippingTotal">$0.00</strong></div>
       <div class="grand-total-box">
         <span>Total</span>
-        <span id="grandTotal">$39,750.00</span>
+        <span id="grandTotal">$0.00</span>
       </div>
     </div>
   </div>
@@ -1146,11 +1146,12 @@ function loadDemoFromImage() {
   document.getElementById("shipToCompany").value  = "";
   document.getElementById("shipTo").value         = "";
 
-  document.getElementById("invoiceNumber").value  = "INV-00233";
-  document.getElementById("invoiceDate").value    = "2026-09-02";
+  document.getElementById("invoiceNumber").value  = "";
+  document.getElementById("invoiceDate").value    = "";
   document.getElementById("dueDate").value        = "";
-  document.getElementById("taxRate").value        = "0";
-  document.getElementById("shipping").value       = "0";
+  document.getElementById("taxRate").value        = "";
+  document.getElementById("shipping").value       = "";
+  document.getElementById("paymentStatus").value  = "";
 
   document.getElementById("notes").value          = "Payment Due Upon Delivery / Guaranteed against iCloud-MDM";
   document.getElementById("additionalNotes").value= "As-is 50 pcs carton";
