@@ -692,15 +692,15 @@ button:active{ transform:scale(0.98); }
         <div style="font-weight:800;font-size:14px;color:#1e293b;margin-bottom:12px;text-transform:uppercase;">Bill To:</div>
         <div class="lfield" style="margin-bottom:10px;">
           <label>Company / Client Name</label>
-          <input id="clientCompany" value="2425230 Ontario Inc." placeholder="Company Name">
+          <input id="clientCompany" value="" placeholder="Company Name">
         </div>
         <div class="lfield" style="margin-bottom:10px;">
           <label>Email</label>
-          <input id="clientEmail" value="Oemtechinc@gmail.com" placeholder="Email Address">
+          <input id="clientEmail" value="" placeholder="Email Address">
         </div>
         <div class="lfield" style="margin-bottom:10px;">
           <label>Phone Number</label>
-          <input id="clientPhone" value="2895009873" placeholder="Phone Number">
+          <input id="clientPhone" value="" placeholder="Phone Number">
         </div>
         <div class="lfield" style="margin-bottom:0;">
           <label>EIN Number</label>
@@ -713,11 +713,11 @@ button:active{ transform:scale(0.98); }
         <div style="font-weight:800;font-size:14px;color:#1e293b;margin-bottom:12px;text-transform:uppercase;">Ship To:</div>
         <div class="lfield" style="margin-bottom:10px;">
           <label>Ship To Company</label>
-          <input id="shipToCompany" value="2425230 Ontario Inc." placeholder="Ship To Company Name">
+          <input id="shipToCompany" value="" placeholder="Ship To Company Name">
         </div>
         <div class="lfield" style="margin-bottom:0;">
           <label>Ship To Address</label>
-          <textarea id="shipTo" placeholder="Full delivery address" style="min-height:102px;">3487 Kennedy Road, Unit 4, Toronto, ON M1V4Y3</textarea>
+          <textarea id="shipTo" placeholder="Full delivery address" style="min-height:102px;"></textarea>
         </div>
       </div>
     </div>
@@ -1138,13 +1138,13 @@ function loadDemoFromImage() {
   document.getElementById("shippingType").value   = "3rd Party Logistics - 3PL / Shipping";
   document.getElementById("shippingFrom").value   = "United Logistics Dubai, Warehouse E17 Freezone";
 
-  document.getElementById("clientCompany").value  = "2425230 Ontario Inc.";
-  document.getElementById("clientEmail").value    = "Oemtechinc@gmail.com";
-  document.getElementById("clientPhone").value    = "2895009873";
+  document.getElementById("clientCompany").value  = "";
+  document.getElementById("clientEmail").value    = "";
+  document.getElementById("clientPhone").value    = "";
   document.getElementById("ein").value            = "";
 
-  document.getElementById("shipToCompany").value  = "2425230 Ontario Inc.";
-  document.getElementById("shipTo").value         = "3487 Kennedy Road, Unit 4, Toronto, ON M1V4Y3";
+  document.getElementById("shipToCompany").value  = "";
+  document.getElementById("shipTo").value         = "";
 
   document.getElementById("invoiceNumber").value  = "INV-00233";
   document.getElementById("invoiceDate").value    = "2026-09-02";
@@ -1163,19 +1163,9 @@ function loadDemoFromImage() {
   document.getElementById("bankName").value       = "Chase Bank";
   document.getElementById("bankAddress").value    = "350 Dowlen Rd, Beaumont, Texas 77706";
 
-  // Items from image
+  // Start with a blank item row
   document.getElementById("items").innerHTML = "";
-  addItem({
-    model: "Apple iPhone 14",
-    colour: "White",
-    storage: "128GB",
-    imei: "",
-    grade: "S (physical sim, Japan spec)",
-    battery: "",
-    quantity: 150,
-    unitPrice: 265.00,
-    notes: ""
-  });
+  addItem();
 
   calculate();
 }
