@@ -1424,8 +1424,13 @@ async function generatePDF(){
   const bankAddress = document.getElementById("bankAddress").value;
 
   // Build table rows
+  const itemRows = document.querySelectorAll(".item-row");
+  const isCompact = itemRows.length > 12;
+  const cellPad = itemRows.length > 30 ? "2.5px 5px" : (isCompact ? "3.5px 5px" : "6px 5px");
+  const tableFontSize = itemRows.length > 30 ? "8.5px" : "9px";
+
   let rowsHtml = "";
-  document.querySelectorAll(".item-row").forEach((row, idx) => {
+  itemRows.forEach((row, idx) => {
     const model = row.querySelector(".model").value;
     const colour = row.querySelector(".colour").value;
     const storage = row.querySelector(".storage").value;
@@ -1439,42 +1444,45 @@ async function generatePDF(){
 
     rowsHtml += `
       <tr style="border-bottom:1px solid #e2e8f0;background:${idx%2===1?'#fafbfe':'#ffffff'};">
-        <td style="padding:6px 5px;font-weight:600;color:#1e293b;">${model}</td>
-        <td style="padding:6px 5px;color:#334155;">${colour}</td>
-        <td style="padding:6px 5px;color:#334155;">${storage}</td>
-        <td style="padding:6px 5px;color:#334155;">${imei}</td>
-        <td style="padding:6px 5px;color:#334155;">${grade}</td>
-        <td style="padding:6px 5px;text-align:center;color:#334155;">${battery}</td>
-        <td style="padding:6px 5px;text-align:center;font-weight:600;color:#1e293b;">${qty}</td>
-        <td style="padding:6px 5px;text-align:right;color:#334155;">${unitPrice}</td>
-        <td style="padding:6px 5px;text-align:right;font-weight:700;color:#1e293b;">${total}</td>
-        <td style="padding:6px 5px;color:#64748b;">${itemNotes}</td>
+        <td style="padding:${cellPad};font-weight:600;color:#1e293b;">${model}</td>
+        <td style="padding:${cellPad};color:#334155;">${colour}</td>
+        <td style="padding:${cellPad};color:#334155;">${storage}</td>
+        <td style="padding:${cellPad};color:#334155;">${imei}</td>
+        <td style="padding:${cellPad};color:#334155;">${grade}</td>
+        <td style="padding:${cellPad};text-align:center;color:#334155;">${battery}</td>
+        <td style="padding:${cellPad};text-align:center;font-weight:600;color:#1e293b;">${qty}</td>
+        <td style="padding:${cellPad};text-align:right;color:#334155;">${unitPrice}</td>
+        <td style="padding:${cellPad};text-align:right;font-weight:700;color:#1e293b;">${total}</td>
+        <td style="padding:${cellPad};color:#64748b;">${itemNotes}</td>
       </tr>
     `;
   });
 
   const logoSrc = getStarLogoUri();
+  const wrapPad = isCompact ? "14px 24px" : "24px 28px";
+  const divMargin = isCompact ? "8px 0 10px" : "12px 0 16px";
+  const secMargin = isCompact ? "10px" : "16px";
 
   // Template exactly matching the demo screenshot using rock-solid flex/table layout
   const pdfTemplate = `
-    <div style="width:100%;max-width:760px;margin:0 auto;padding:24px 28px;font-family:Arial,Helvetica,sans-serif;color:#1e293b;background:#ffffff;box-sizing:border-box;">
+    <div style="width:100%;max-width:760px;margin:0 auto;padding:${wrapPad};font-family:Arial,Helvetica,sans-serif;color:#1e293b;background:#ffffff;box-sizing:border-box;">
       
       <!-- TOP HEADER -->
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:${isCompact?'8px':'12px'};">
         <div>
-          <img src="${logoSrc}" alt="Star Cellular" style="width:145px;height:auto;display:block;margin-bottom:10px;">
+          <img src="${logoSrc}" alt="Star Cellular" style="width:${isCompact?'130px':'145px'};height:auto;display:block;margin-bottom:${isCompact?'6px':'10px'};">
           <div style="font-size:14px;font-weight:800;color:#0f172a;margin-bottom:3px;">${compName}</div>
-          <div style="font-size:11px;color:#475569;line-height:1.5;">
+          <div style="font-size:11px;color:#475569;line-height:1.45;">
             ${compEmail}<br>
             ${compAddress}
           </div>
         </div>
 
         <div style="width:235px;">
-          <div style="background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;padding:9px 14px;font-size:24px;font-weight:900;letter-spacing:1px;text-align:center;">
+          <div style="background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;padding:8px 14px;font-size:23px;font-weight:900;letter-spacing:1px;text-align:center;">
             INVOICE
           </div>
-          <div style="font-size:11px;line-height:2.0;margin-top:4px;">
+          <div style="font-size:11px;line-height:1.85;margin-top:4px;">
             <div style="display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:2px 0;">
               <b style="color:#334155;">Invoice #:</b><span style="color:#0f172a;">${invNum}</span>
             </div>
@@ -1489,10 +1497,10 @@ async function generatePDF(){
       </div>
 
       <!-- HORIZONTAL DIVIDER -->
-      <div style="height:2px;background:#2d3748;margin:12px 0 16px;"></div>
+      <div style="height:2px;background:#2d3748;margin:${divMargin};"></div>
 
       <!-- 3-COLUMN SECTION: SHIPPING INFO | BILL TO | SHIP TO -->
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;font-size:10.5px;line-height:1.55;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:${secMargin};font-size:10.5px;line-height:1.5;">
         <div style="width:34%;">
           <div style="font-size:10.5px;font-weight:800;color:#0f172a;margin-bottom:4px;letter-spacing:0.4px;">SHIPPING INFO:</div>
           <div style="color:#334155;"><b>Type:</b> ${shippingType}</div>
@@ -1519,19 +1527,19 @@ async function generatePDF(){
       </div>
 
       <!-- TABLE -->
-      <table style="width:100%;border-collapse:collapse;font-size:9px;margin-bottom:12px;">
+      <table style="width:100%;border-collapse:collapse;font-size:${tableFontSize};margin-bottom:${isCompact?'8px':'12px'};">
         <thead>
           <tr style="background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;font-size:8.5px;font-weight:800;letter-spacing:0.3px;">
-            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">MODEL</th>
-            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">COLOUR</th>
-            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">STORAGE</th>
-            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">IMEI</th>
-            <th style="padding:7px 6px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">GRADE</th>
-            <th style="padding:7px 6px;text-align:center;border-right:1px solid rgba(255,255,255,0.2);">BATTERY %</th>
-            <th style="padding:7px 6px;text-align:center;border-right:1px solid rgba(255,255,255,0.2);">QTY</th>
-            <th style="padding:7px 6px;text-align:right;border-right:1px solid rgba(255,255,255,0.2);">UNIT PRICE</th>
-            <th style="padding:7px 6px;text-align:right;border-right:1px solid rgba(255,255,255,0.2);">TOTAL PRICE</th>
-            <th style="padding:7px 6px;text-align:left;">NOTES</th>
+            <th style="padding:6px 5px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">MODEL</th>
+            <th style="padding:6px 5px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">COLOUR</th>
+            <th style="padding:6px 5px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">STORAGE</th>
+            <th style="padding:6px 5px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">IMEI</th>
+            <th style="padding:6px 5px;text-align:left;border-right:1px solid rgba(255,255,255,0.2);">GRADE</th>
+            <th style="padding:6px 5px;text-align:center;border-right:1px solid rgba(255,255,255,0.2);">BATTERY %</th>
+            <th style="padding:6px 5px;text-align:center;border-right:1px solid rgba(255,255,255,0.2);">QTY</th>
+            <th style="padding:6px 5px;text-align:right;border-right:1px solid rgba(255,255,255,0.2);">UNIT PRICE</th>
+            <th style="padding:6px 5px;text-align:right;border-right:1px solid rgba(255,255,255,0.2);">TOTAL PRICE</th>
+            <th style="padding:6px 5px;text-align:left;">NOTES</th>
           </tr>
         </thead>
         <tbody>
@@ -1540,39 +1548,39 @@ async function generatePDF(){
       </table>
 
       <!-- TOTALS CARD -->
-      <div style="width:235px;margin-left:auto;margin-top:10px;margin-bottom:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;box-sizing:border-box;">
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:3px 0;">
+      <div style="width:235px;margin-left:auto;margin-top:8px;margin-bottom:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;box-sizing:border-box;">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:2px 0;">
           <span>Subtotal</span><strong style="color:#0f172a;">${subtotal}</strong>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:3px 0;">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:2px 0;">
           <span>Tax (${taxRate}%)</span><strong style="color:#0f172a;">${tax}</strong>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:3px 0;">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#475569;padding:2px 0;">
           <span>Shipping</span><strong style="color:#0f172a;">${shippingTotal}</strong>
         </div>
-        <div style="margin-top:8px;background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;border-radius:8px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900;">
+        <div style="margin-top:6px;background:linear-gradient(135deg,#5e6de6,#8749c4);color:white;border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900;">
           <span>Total</span><span>${grandTotal}</span>
         </div>
       </div>
 
       <!-- BOTTOM CARD (LAVENDER BOX) -->
-      <div style="background:#eff3fe;border:1.5px solid #d4dcfa;border-radius:12px;padding:14px 18px;margin-top:10px;display:flex;justify-content:space-between;align-items:flex-start;box-sizing:border-box;">
+      <div style="background:#eff3fe;border:1.5px solid #d4dcfa;border-radius:12px;padding:12px 16px;margin-top:8px;display:flex;justify-content:space-between;align-items:flex-start;box-sizing:border-box;">
         <!-- Left: Notes -->
         <div style="width:48%;">
-          <div style="color:#4c5fd5;font-size:10px;font-weight:800;letter-spacing:0.5px;border-bottom:1px solid #c8d3f8;padding-bottom:4px;margin-bottom:8px;">NOTES</div>
-          <div style="font-size:10px;color:#334155;line-height:1.5;">${notes}</div>
+          <div style="color:#4c5fd5;font-size:10px;font-weight:800;letter-spacing:0.5px;border-bottom:1px solid #c8d3f8;padding-bottom:4px;margin-bottom:6px;">NOTES</div>
+          <div style="font-size:10px;color:#334155;line-height:1.45;">${notes}</div>
           ${additionalNotes ? `
-            <div style="margin-top:10px;">
+            <div style="margin-top:8px;">
               <b style="font-size:10px;color:#0f172a;display:block;margin-bottom:2px;">Additional Notes:</b>
-              <div style="font-size:9.5px;color:#334155;line-height:1.5;">${additionalNotes}</div>
+              <div style="font-size:9.5px;color:#334155;line-height:1.45;">${additionalNotes}</div>
             </div>
           ` : ''}
         </div>
 
         <!-- Right: Wire Info -->
         <div style="width:48%;">
-          <div style="color:#4c5fd5;font-size:10px;font-weight:800;letter-spacing:0.5px;border-bottom:1px solid #c8d3f8;padding-bottom:4px;margin-bottom:8px;">WIRE INFO</div>
-          <div style="font-size:9px;line-height:1.7;color:#334155;">
+          <div style="color:#4c5fd5;font-size:10px;font-weight:800;letter-spacing:0.5px;border-bottom:1px solid #c8d3f8;padding-bottom:4px;margin-bottom:6px;">WIRE INFO</div>
+          <div style="font-size:9px;line-height:1.6;color:#334155;">
             <div><b style="color:#0f172a;">Beneficiary:</b> <span>${beneficiary}</span></div>
             <div><b style="color:#0f172a;">Account #:</b> <span>${accountNumber}</span></div>
             <div><b style="color:#0f172a;">Wire Routing:</b> <span>${wireRouting}</span></div>
@@ -1605,18 +1613,28 @@ async function generatePDF(){
   }));
 
   try {
-    const opt = {
-      margin: [6, 0, 6, 0],
+    // Measure rendered height first so the entire invoice always fits on ONE single PDF page
+    const measureWorker = html2pdf().set({
+      margin: 0,
+      image: { type: "jpeg", quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false }
+    }).from(wrapper);
+
+    const canvas = await measureWorker.toCanvas().get("canvas");
+    const pageWidthMM = 210;
+    const imgHeightMM = (canvas.height * pageWidthMM) / canvas.width;
+    const pageHeightMM = Math.max(297, Math.ceil(imgHeightMM + 10));
+
+    await html2pdf().set({
+      margin: [2, 0, 2, 0],
       filename: `Invoice-${invNum}.pdf`,
       image: { type: "jpeg", quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true, logging: false },
-      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: "legacy" }
-    };
+      jsPDF: { unit: "mm", format: [pageWidthMM, pageHeightMM], orientation: "portrait" }
+    }).from(wrapper).save();
 
-    await html2pdf().set(opt).from(wrapper).save();
     await saveToHistory();
-    showToast(`✅ PDF generated & ${invNum} saved to History!`, "success", 3500);
+    showToast(`✅ Single-page PDF generated & ${invNum} saved!`, "success", 3500);
   } catch (err) {
     console.error("PDF generation error:", err);
   } finally {
