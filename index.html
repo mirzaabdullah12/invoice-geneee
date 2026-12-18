@@ -769,7 +769,10 @@ button:active{ transform:scale(0.98); }
     <div class="bulk-box">
       <div>
         <label style="margin-bottom:4px;">Bulk Import Items (.xlsx, .xls, .csv)</label>
-        <input type="file" id="csvFile" accept=".csv,.xlsx,.xls" onchange="importFile(event)" style="font-size:12px;padding:6px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <input type="file" id="csvFile" accept=".csv,.xlsx,.xls,.xlsm,.ods,.tsv" onchange="importFile(event)" style="font-size:12px;padding:6px;">
+          <span id="bulkImportStatus" style="font-size:12px;font-weight:700;color:#059669;"></span>
+        </div>
       </div>
       <div style="font-size:12px;color:#64748b;max-width:550px;">
         Columns supported: Model, Colour, Storage, IMEI, Grade, Battery %, Quantity, Unit Price, Notes.
@@ -1077,20 +1080,31 @@ function doLogout(){
 /* ==========================================================================
    ITEMS & CALCULATIONS
    ========================================================================== */
+function escAttr(v) {
+  return String(v === null || v === undefined ? "" : v)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;");
+}
+
 function addItem(data = {}){
+  const qtyNum = data.quantity !== undefined && data.quantity !== "" ? (parseInt(String(data.quantity).replace(/[^0-9-]+/g, ""), 10) || 1) : 1;
+  const rawPrice = data.unitPrice !== undefined ? data.unitPrice : (data.unit_price !== undefined ? data.unit_price : 0);
+  const priceNum = rawPrice !== "" ? (parseFloat(String(rawPrice).replace(/[^0-9.-]+/g, "")) || 0) : 0;
+
   const row = document.createElement("div");
   row.className = "item-row";
   row.innerHTML = `
-    <input class="model" placeholder="Model" value="${data.model||""}">
-    <input class="colour" placeholder="Colour" value="${data.colour||""}">
-    <input class="storage" placeholder="Storage" value="${data.storage||""}">
-    <input class="imei" placeholder="IMEI" value="${data.imei||""}">
-    <input class="grade" placeholder="Grade / Spec" value="${data.grade||""}">
-    <input class="battery" placeholder="%" value="${data.battery||""}">
-    <input class="quantity" type="number" min="1" value="${data.quantity !== undefined ? data.quantity : 1}">
-    <input class="unit-price" type="number" min="0" step="0.01" value="${data.unitPrice !== undefined ? data.unitPrice : (data.unit_price !== undefined ? data.unit_price : 0)}">
+    <input class="model" placeholder="Model" value="${escAttr(data.model)}">
+    <input class="colour" placeholder="Colour" value="${escAttr(data.colour)}">
+    <input class="storage" placeholder="Storage" value="${escAttr(data.storage)}">
+    <input class="imei" placeholder="IMEI" value="${escAttr(data.imei)}">
+    <input class="grade" placeholder="Grade / Spec" value="${escAttr(data.grade)}">
+    <input class="battery" placeholder="%" value="${escAttr(data.battery)}">
+    <input class="quantity" type="number" min="1" value="${qtyNum}">
+    <input class="unit-price" type="number" min="0" step="0.01" value="${priceNum}">
     <div class="item-total">$0.00</div>
-    <input class="item-notes" placeholder="Notes" value="${data.notes||""}">
+    <input class="item-notes" placeholder="Notes" value="${escAttr(data.notes)}">
     <button class="delete" title="Remove item" onclick="this.parentElement.remove();calculate()">✕</button>
   `;
   document.getElementById("items").appendChild(row);
@@ -1175,68 +1189,160 @@ function loadDemoFromImage() {
    EXCEL / CSV IMPORT
    ========================================================================== */
 function importFile(event){
-  const file = event.target.files[0];
+  const input = event.target;
+  const file = input.files && input.files[0];
   if(!file) return;
+
+  const statusEl = document.getElementById("bulkImportStatus");
+  if (typeof XLSX === "undefined") {
+    if (statusEl) { statusEl.style.color = "#ef4444"; statusEl.textContent = "❌ Excel library not loaded."; }
+    showToast("❌ Excel import library failed to load.", "error");
+    input.value = "";
+    return;
+  }
+
+  if (statusEl) { statusEl.style.color = "#64748b"; statusEl.textContent = "⏳ Reading " + file.name + "..."; }
 
   const ext = file.name.split(".").pop().toLowerCase();
   const reader = new FileReader();
 
-  if(ext === "csv"){
+  reader.onerror = function() {
+    if (statusEl) { statusEl.style.color = "#ef4444"; statusEl.textContent = "❌ Could not read file."; }
+    showToast("❌ Failed to read file.", "error");
+    input.value = "";
+  };
+
+  if(ext === "csv" || ext === "tsv" || ext === "txt"){
     reader.onload = function(e){
-      const wb = XLSX.read(e.target.result, {type:"string"});
-      processSheet(wb);
+      try {
+        const wb = XLSX.read(e.target.result, {type:"string"});
+        processSheet(wb, file.name);
+      } catch(err) {
+        console.error("CSV import error:", err);
+        if (statusEl) { statusEl.style.color = "#ef4444"; statusEl.textContent = "❌ Invalid CSV file."; }
+        showToast("❌ Error parsing CSV file.", "error");
+      } finally {
+        input.value = "";
+      }
     };
     reader.readAsText(file);
   } else {
     reader.onload = function(e){
-      const data = new Uint8Array(e.target.result);
-      const wb = XLSX.read(data, {type:"array"});
-      processSheet(wb);
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:"array"});
+        processSheet(wb, file.name);
+      } catch(err) {
+        console.error("Excel import error:", err);
+        if (statusEl) { statusEl.style.color = "#ef4444"; statusEl.textContent = "❌ Invalid Excel file."; }
+        showToast("❌ Error parsing Excel file.", "error");
+      } finally {
+        input.value = "";
+      }
     };
     reader.readAsArrayBuffer(file);
   }
 }
 
-function processSheet(wb){
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json(ws, {defval:"", raw:false});
-  if(!rows.length) return;
+function processSheet(wb, fileName = ""){
+  const statusEl = document.getElementById("bulkImportStatus");
+  if (!wb || !wb.SheetNames || !wb.SheetNames.length) {
+    if (statusEl) { statusEl.style.color = "#ef4444"; statusEl.textContent = "❌ Empty workbook."; }
+    showToast("⚠️ The selected file has no sheets.", "error");
+    return;
+  }
 
   function norm(k){ return String(k).toLowerCase().replace(/[^a-z0-9]/g,""); }
 
   const colMap = {
     model:"model", modelname:"model", phonename:"model", phone:"model",
-    devicename:"model", device:"model", item:"model", itemname:"model", description:"model", desc:"model",
-    colour:"colour", color:"colour", clr:"colour", devicecolor:"colour",
-    storage:"storage", storagegb:"storage", capacity:"storage", gb:"storage", memory:"storage", rom:"storage",
-    imei:"imei", imeinumber:"imei", imei1:"imei", imeno:"imei", serialno:"imei", serial:"imei", serialnumber:"imei",
-    grade:"grade", condition:"grade", quality:"grade", cond:"grade", spec:"grade",
-    battery:"battery", batterypct:"battery", batterypercentage:"battery", batteryhealth:"battery",
-    qty:"quantity", quantity:"quantity", units:"quantity", pcs:"quantity", pieces:"quantity", count:"quantity",
+    devicename:"model", device:"model", item:"model", itemname:"model",
+    product:"model", productname:"model", description:"model", desc:"model",
+    title:"model", name:"model", sku:"model",
+    colour:"colour", color:"colour", clr:"colour", devicecolor:"colour", devicecolour:"colour",
+    storage:"storage", storagegb:"storage", capacity:"storage", gb:"storage", memory:"storage", rom:"storage", size:"storage",
+    imei:"imei", imeinumber:"imei", imei1:"imei", imeno:"imei", serialno:"imei", serial:"imei", serialnumber:"imei", sn:"imei",
+    grade:"grade", condition:"grade", quality:"grade", cond:"grade", spec:"grade", gradespec:"grade",
+    battery:"battery", batterypct:"battery", batterypercentage:"battery", batteryhealth:"battery", bat:"battery", batt:"battery", bh:"battery",
+    qty:"quantity", quantity:"quantity", units:"quantity", pcs:"quantity", pieces:"quantity", count:"quantity", qnty:"quantity",
     unitprice:"unitPrice", price:"unitPrice", uprice:"unitPrice", unitcost:"unitPrice", cost:"unitPrice", rate:"unitPrice",
-    notes:"notes", note:"notes", remark:"notes", remarks:"notes"
+    priceunit:"unitPrice", unit:"unitPrice", amount:"unitPrice", priceeach:"unitPrice",
+    notes:"notes", note:"notes", remark:"notes", remarks:"notes", comment:"notes", comments:"notes"
   };
 
-  document.getElementById("items").innerHTML = "";
+  let parsedItems = [];
 
-  rows.forEach(row => {
-    const item = {};
-    Object.keys(row).forEach(k => {
-      const mapped = colMap[norm(k)];
-      if(mapped) {
-        let val = row[k];
-        if(mapped === "imei" && typeof val === "number") {
+  for (const sheetName of wb.SheetNames) {
+    const ws = wb.Sheets[sheetName];
+    const grid = XLSX.utils.sheet_to_json(ws, {header:1, defval:"", raw:true});
+    if (!grid || !grid.length) continue;
+
+    // Auto-detect header row within first 15 rows
+    let headerIdx = -1;
+    let bestScore = 0;
+    const scanLimit = Math.min(grid.length, 15);
+    for (let r = 0; r < scanLimit; r++) {
+      const rowCells = grid[r] || [];
+      let score = 0;
+      rowCells.forEach(cell => {
+        if (colMap[norm(cell)]) score++;
+      });
+      if (score > bestScore) {
+        bestScore = score;
+        headerIdx = r;
+      }
+    }
+
+    if (headerIdx === -1 || bestScore === 0) continue;
+
+    const headers = (grid[headerIdx] || []).map(h => colMap[norm(h)] || null);
+
+    for (let r = headerIdx + 1; r < grid.length; r++) {
+      const rowCells = grid[r] || [];
+      if (!rowCells.some(c => String(c).trim() !== "")) continue;
+
+      const item = {};
+      headers.forEach((mapped, colIdx) => {
+        if (!mapped) return;
+        let val = rowCells[colIdx];
+        if (mapped === "imei" && typeof val === "number") {
           val = Math.round(val).toString();
         } else {
           val = String(val === null || val === undefined ? "" : val).trim();
         }
-        item[mapped] = val;
-      }
-    });
-    if(item.model || item.unitPrice || item.quantity) addItem(item);
-  });
+        if (mapped === "quantity") {
+          const parsedQ = parseInt(val.replace(/[^0-9-]+/g, ""), 10);
+          val = !isNaN(parsedQ) && parsedQ > 0 ? parsedQ : "";
+        } else if (mapped === "unitPrice") {
+          const parsedP = parseFloat(val.replace(/[^0-9.-]+/g, ""));
+          val = !isNaN(parsedP) ? parsedP : "";
+        }
+        if (val !== "" && item[mapped] === undefined) {
+          item[mapped] = val;
+        }
+      });
 
+      if (item.model || item.unitPrice !== undefined || item.quantity !== undefined || item.imei) {
+        parsedItems.push(item);
+      }
+    }
+
+    if (parsedItems.length > 0) break;
+  }
+
+  if (parsedItems.length === 0) {
+    if (statusEl) { statusEl.style.color = "#ef4444"; statusEl.textContent = "⚠️ No matching items found."; }
+    showToast("⚠️ No items found. Make sure columns include Model, Quantity, Unit Price.", "error", 4000);
+    return;
+  }
+
+  document.getElementById("items").innerHTML = "";
+  parsedItems.forEach(item => addItem(item));
   calculate();
+
+  const label = fileName ? ` from ${fileName}` : "";
+  if (statusEl) { statusEl.style.color = "#059669"; statusEl.textContent = `✅ Imported ${parsedItems.length} item(s)${label}`; }
+  showToast(`✅ Imported ${parsedItems.length} item(s)!`, "success", 3500);
 }
 
 /* ==========================================================================
